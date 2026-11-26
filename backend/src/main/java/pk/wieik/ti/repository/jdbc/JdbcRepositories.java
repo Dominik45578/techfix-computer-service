@@ -3,6 +3,8 @@ package pk.wieik.ti.repository.jdbc;
 import pk.wieik.ti.repository.DeviceCategoryRepository;
 import pk.wieik.ti.repository.PurchaseRepository;
 import pk.wieik.ti.repository.RefreshTokenRepository;
+import pk.wieik.ti.repository.RepairCommentRepository;
+import pk.wieik.ti.repository.RepairRepository;
 import pk.wieik.ti.repository.ReservationRepository;
 import pk.wieik.ti.repository.ServiceKindRepository;
 import pk.wieik.ti.repository.ServiceOfferRepository;
@@ -26,6 +28,8 @@ public final class JdbcRepositories {
     private final ServiceOfferRepository serviceOffers;
     private final PurchaseRepository purchases;
     private final ReservationRepository reservations;
+    private final RepairRepository repairs;
+    private final RepairCommentRepository repairComments;
 
     public JdbcRepositories(DataSource dataSource) {
         this.jdbc = new Jdbc(dataSource);
@@ -36,6 +40,8 @@ public final class JdbcRepositories {
         this.serviceOffers = new JdbcServiceOfferRepository(jdbc);
         this.purchases = new JdbcPurchaseRepository(jdbc);
         this.reservations = new JdbcReservationRepository(jdbc);
+        this.repairs = new JdbcRepairRepository(jdbc);
+        this.repairComments = new JdbcRepairCommentRepository(jdbc);
     }
 
     public TransactionRunner transactions() {
@@ -68,5 +74,13 @@ public final class JdbcRepositories {
 
     public ReservationRepository reservations() {
         return reservations;
+    }
+
+    public RepairRepository repairs() {
+        return repairs;
+    }
+
+    public RepairCommentRepository repairComments() {
+        return repairComments;
     }
 }
