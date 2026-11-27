@@ -14,6 +14,7 @@ import pk.wieik.ti.security.token.JwtCodec;
 import pk.wieik.ti.security.token.RefreshTokenService;
 import pk.wieik.ti.service.AuthService;
 import pk.wieik.ti.service.ProfileService;
+import pk.wieik.ti.service.RepairService;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -23,6 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 public record AppContext(JsonMapper json,
                          AuthService auth,
                          ProfileService profiles,
+                         RepairService repairs,
                          AccessTokenService accessTokens,
                          RefreshTokenService refreshTokens,
                          TransactionRunner transactions,
@@ -40,6 +42,8 @@ public record AppContext(JsonMapper json,
                 JacksonConfig.jsonMapper(),
                 new AuthService(repositories.users()),
                 new ProfileService(repositories.users()),
+                new RepairService(repositories.repairs(), repositories.repairComments(),
+                        repositories.deviceCategories(), repositories.transactions()),
                 new AccessTokenService(jwt),
                 new RefreshTokenService(repositories.refreshTokens(), repositories.transactions()),
                 repositories.transactions(),

@@ -11,10 +11,6 @@ import pk.wieik.ti.repository.TransactionRunner;
 
 import java.util.List;
 
-/**
- * Zlecenia naprawy: klient zgłasza i przegląda swoje, serwis (ADMIN) widzi wszystkie,
- * zmienia ich status i dopisuje wiadomości albo wyceny.
- */
 public class RepairService {
     static final int MAX_DEVICE_NAME_LENGTH = 100;
     static final int MAX_TEXT_LENGTH = 2000;
@@ -44,7 +40,6 @@ public class RepairService {
         return repairs.findByStatus(status);
     }
 
-    /** Cudze zlecenie wygląda dla klienta tak samo jak nieistniejące, żeby nie zdradzać, że jest w bazie. */
     public RepairDetails getForClient(long userId, long repairId) {
         Repair repair = repairs.findById(repairId)
                 .filter(found -> found.belongsTo(userId))
@@ -66,7 +61,6 @@ public class RepairService {
         return repairs.insert(repair);
     }
 
-    /** Ustawienie tego samego statusu niczego nie zmienia. Zlecenia zakończonego albo anulowanego nie da się wznowić. */
     public Repair changeStatus(long repairId, RepairStatus newStatus) {
         return transactions.inTransaction(() -> {
             Repair repair = find(repairId);
