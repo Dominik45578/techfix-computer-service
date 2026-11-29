@@ -15,6 +15,10 @@ class ApiException extends RuntimeException {
         return new ApiException(HttpServletResponse.SC_BAD_REQUEST, message);
     }
 
+    static ApiException notFound() {
+        return new ApiException(HttpServletResponse.SC_NOT_FOUND, "Nie znaleziono zasobu");
+    }
+
     int status() {
         return status;
     }

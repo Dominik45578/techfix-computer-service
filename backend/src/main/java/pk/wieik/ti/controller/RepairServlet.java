@@ -11,14 +11,6 @@ import pk.wieik.ti.model.Repair;
 import java.io.IOException;
 import java.util.List;
 
-/**
- * Zlecenia naprawy zalogowanego klienta. Widzi tylko swoje.
- * <pre>
- * GET  /api/me/repair-requests        lista moich zleceń
- * GET  /api/me/repair-requests/{id}   szczegóły z komentarzami serwisu
- * POST /api/me/repair-requests        nowe zgłoszenie
- * </pre>
- */
 @WebServlet({"/api/me/repair-requests", "/api/me/repair-requests/*"})
 public class RepairServlet extends JsonServlet {
 

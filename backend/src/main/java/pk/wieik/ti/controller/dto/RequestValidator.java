@@ -11,6 +11,12 @@ final class RequestValidator {
         }
     }
 
+    static void notNull(Object value, String field) {
+        if (value == null) {
+            throw new IllegalArgumentException("Pole „" + field + "” jest wymagane");
+        }
+    }
+
     static void equals(String value, String other, String field, String otherField) {
         if (!Objects.equals(value, other)) {
             throw new IllegalArgumentException("Pola „" + field + "” i „" + otherField + "” muszą być takie same");
