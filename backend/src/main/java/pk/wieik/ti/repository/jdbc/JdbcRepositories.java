@@ -1,5 +1,6 @@
 package pk.wieik.ti.repository.jdbc;
 
+import pk.wieik.ti.repository.CatalogRepository;
 import pk.wieik.ti.repository.DeviceCategoryRepository;
 import pk.wieik.ti.repository.PurchaseRepository;
 import pk.wieik.ti.repository.RefreshTokenRepository;
@@ -30,6 +31,7 @@ public final class JdbcRepositories {
     private final ReservationRepository reservations;
     private final RepairRepository repairs;
     private final RepairCommentRepository repairComments;
+    private final CatalogRepository catalog;
 
     public JdbcRepositories(DataSource dataSource) {
         this.jdbc = new Jdbc(dataSource);
@@ -42,6 +44,7 @@ public final class JdbcRepositories {
         this.reservations = new JdbcReservationRepository(jdbc);
         this.repairs = new JdbcRepairRepository(jdbc);
         this.repairComments = new JdbcRepairCommentRepository(jdbc);
+        this.catalog = new JdbcCatalogRepository(jdbc);
     }
 
     public TransactionRunner transactions() {
@@ -82,5 +85,9 @@ public final class JdbcRepositories {
 
     public RepairCommentRepository repairComments() {
         return repairComments;
+    }
+
+    public CatalogRepository catalog() {
+        return catalog;
     }
 }
