@@ -1,0 +1,138 @@
+[
+  {
+    "id": 1,
+    "name": "Naprawa komputerów stacjonarnych",
+    "category": "Naprawa",
+    "description": "Diagnozujemy i usuwamy usterki komputerów stacjonarnych, w tym problemy z uruchamianiem, przegrzewaniem oraz niestabilną pracą systemu. Po naprawie sprawdzamy poprawność działania sprzętu.",
+    "image": "/images/services/img1.png",
+    "price": "od 100 zł",
+    "duration": "1–3 dni",
+    "warranty": "1 rok",
+    "scope": [
+      "Diagnostyka podzespołów",
+      "Identyfikacja przyczyny usterki",
+      "Naprawa lub wymiana uszkodzonych elementów",
+      "Testy stabilności komputera"
+    ],
+    "isActive": true
+  },
+  {
+    "id": 2,
+    "name": "Naprawa laptopów i notebooków",
+    "category": "Naprawa",
+    "description": "Kompleksowy serwis laptopów obejmujący usterki sprzętowe, problemy z zasilaniem oraz nieprawidłowe działanie układu chłodzenia. Zakres naprawy ustalamy po przeprowadzeniu diagnostyki.",
+    "image": "/images/services/img2.png",
+    "price": "od 100 zł",
+    "duration": "1–3 dni",
+    "warranty": "1 rok",
+    "scope": [
+      "Diagnostyka laptopa",
+      "Sprawdzenie układu zasilania",
+      "Naprawa lub wymiana uszkodzonych podzespołów",
+      "Testy działania urządzenia"
+    ],
+    "isActive": true
+  },
+  {
+    "id": 3,
+    "name": "Usuwanie wirusów i malware",
+    "category": "Oprogramowanie",
+    "description": "Usuwamy złośliwe oprogramowanie, niechciane aplikacje oraz zagrożenia wpływające na bezpieczeństwo i wydajność komputera. Pomagamy zabezpieczyć system przed ponowną infekcją.",
+    "image": "/images/services/img3.png",
+    "price": "od 80 zł",
+    "duration": "1–2 dni",
+    "warranty": "Brak",
+    "scope": [
+      "Skanowanie systemu",
+      "Usuwanie wirusów i złośliwego oprogramowania",
+      "Czyszczenie niechcianych rozszerzeń przeglądarki",
+      "Konfiguracja zabezpieczeń systemowych"
+    ],
+    "isActive": true
+  },
+  {
+    "id": 4,
+    "name": "Modernizacja sprzętu komputerowego",
+    "category": "Modernizacja",
+    "description": "Dobieramy i montujemy podzespoły dostosowane do potrzeb użytkownika oraz możliwości jego komputera. Modernizacja pozwala poprawić wydajność sprzętu bez konieczności zakupu nowego urządzenia.",
+    "image": "/images/services/img4.png",
+    "price": "od 120 zł",
+    "duration": "1–3 dni",
+    "warranty": "1 rok",
+    "scope": [
+      "Ocena kompatybilności podzespołów",
+      "Dobór pamięci RAM, dysków i innych komponentów",
+      "Montaż nowych podzespołów",
+      "Testy wydajności i stabilności"
+    ],
+    "isActive": true
+  },
+  {
+    "id": 5,
+    "name": "Czyszczenie i konserwacja komputera",
+    "category": "Naprawa",
+    "description": "Usuwamy kurz i zabrudzenia z wnętrza komputera oraz konserwujemy układ chłodzenia. Usługa pomaga ograniczyć przegrzewanie, hałas wentylatorów i spadki wydajności.",
+    "image": "/images/services/img1.png",
+    "price": "od 90 zł",
+    "duration": "1 dzień",
+    "warranty": "Brak",
+    "scope": [
+      "Czyszczenie wnętrza urządzenia",
+      "Czyszczenie wentylatorów i radiatorów",
+      "Wymiana pasty termoprzewodzącej w razie potrzeby",
+      "Kontrola temperatur podzespołów"
+    ],
+    "isActive": true
+  },
+  {
+    "id": 6,
+    "name": "Wymiana matrycy w laptopie",
+    "category": "Wymiana",
+    "description": "Wymieniamy uszkodzone matryce w laptopach, w tym ekrany z pęknięciami, przebarwieniami i problemami z wyświetlaniem obrazu. Dobieramy część zgodną z modelem urządzenia.",
+    "image": "/images/services/img2.png",
+    "price": "od 150 zł",
+    "duration": "2–4 dni",
+    "warranty": "1 rok",
+    "scope": [
+      "Diagnostyka problemów z obrazem",
+      "Dobór kompatybilnej matrycy",
+      "Demontaż i montaż ekranu",
+      "Testy wyświetlania obrazu"
+    ],
+    "isActive": true
+  },
+  {
+    "id": 7,
+    "name": "Instalacja i konfiguracja systemu operacyjnego",
+    "category": "Oprogramowanie",
+    "description": "Instalujemy system operacyjny, niezbędne sterowniki oraz aktualizacje. Konfigurujemy środowisko pracy zgodnie z potrzebami użytkownika, korzystając z wymaganej licencji.",
+    "image": "/images/services/img3.png",
+    "price": "od 100 zł",
+    "duration": "1 dzień",
+    "warranty": "Brak",
+    "scope": [
+      "Instalacja systemu operacyjnego",
+      "Instalacja sterowników i aktualizacji",
+      "Konfiguracja ustawień systemowych",
+      "Instalacja podstawowych aplikacji"
+    ],
+    "isActive": false
+  },
+  {
+    "id": 8,
+    "name": "Wymiana dysku HDD na SSD",
+    "category": "Modernizacja",
+    "description": "Zastępujemy tradycyjny dysk twardy szybszym dyskiem SSD, aby skrócić czas uruchamiania systemu i aplikacji. W miarę możliwości przenosimy dotychczasowe dane użytkownika.",
+    "image": "/images/services/img4.png",
+    "price": "od 120 zł",
+    "duration": "1–2 dni",
+    "warranty": "1 rok",
+    "scope": [
+      "Dobór kompatybilnego dysku SSD",
+      "Montaż dysku",
+      "Migracja danych w miarę możliwości",
+      "Sprawdzenie działania i wydajności dysku"
+    ],
+    "isActive": false
+  }
+]

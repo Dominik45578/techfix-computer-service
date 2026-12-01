@@ -7,12 +7,16 @@ const statusLabels = {
     completed: "Zakończone",
     cancelled: "Anulowane",
     accepted: "Przyjęte",
-    rejected: "Odrzucone"
+    rejected: "Odrzucone",
+    active: "Aktywna",
+    inactive: "Nieaktywna"
 };
 
 const availableTransitions = {
     accepted: ["in_progress"],
-    in_progress: ["completed"]
+    in_progress: ["completed"],
+    active: ["inactive"],
+    inactive: ["active"]
 };
 
 export default function StatusBadge({status, editable = false, onStatusChange}) {

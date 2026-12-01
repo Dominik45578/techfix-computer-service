@@ -93,6 +93,15 @@
     background-color: var(--text-primary);
 }
 
+.nav-link.active {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.navbar-account.active {
+    color: var(--primary);
+}
+
 /* Tablet */
 
 @media (max-width: 1100px) {

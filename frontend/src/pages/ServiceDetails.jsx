@@ -1,27 +1,53 @@
-import { useLocation , useParams } from "react-router-dom";
-import { useState } from "react";
-import ServiceDetailsHero from "../components/services/ServiceDetailsHero.jsx"
-import ServiceDetailsInfo from "../components/services/ServiceDetailsInfo.jsx"
-import ServiceOrderForm from "../components/services/ServiceOrderForm.jsx"
+import { useParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+
+import { getServiceById } from "../services/serviceService.js";
+
+import ServiceDetailsHero from "../components/services/ServiceDetailsHero.jsx";
+import ServiceDetailsInfo from "../components/services/ServiceDetailsInfo.jsx";
+import ServiceOrderForm from "../components/services/ServiceOrderForm.jsx";
 
 import "../styles/pages/ServiceDetails.css";
 
 export function ServiceDetails() {
-    const [selectedScope, setSelectedScope] = useState("");
     const { id } = useParams();
-    const { state } = useLocation();
 
-    const service = state?.service;
+    const [service, setService] = useState(null);
+    const [selectedScope, setSelectedScope] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
-    if(!service){
-        return <p>Nie znaleziono usługi</p>
+    useEffect(() => {
+        setLoading(true);
+        setError(null);
+        setSelectedScope("");
+
+        getServiceById(id)
+            .then(data => setService(data))
+            .catch(error => setError(error.message))
+            .finally(() => setLoading(false));
+    }, [id]);
+
+    if (loading) {
+        return <p>Ładowanie usługi...</p>;
+    }
+
+    if (error) {
+        return <p>{error}</p>;
+    }
+
+    if (!service) {
+        return <p>Nie znaleziono usługi.</p>;
     }
 
     return (
         <div className="service-details-page">
             <div className="service-details-container">
-                <ServiceDetailsHero service={service}/>
+
+                <ServiceDetailsHero service={service} />
+
                 <div className="service-details-grid">
+
                     <ServiceDetailsInfo
                         service={service}
                         selectedScope={selectedScope}
@@ -33,8 +59,8 @@ export function ServiceDetails() {
                         selectedScope={selectedScope}
                         setSelectedScope={setSelectedScope}
                     />
-                </div>
 
+                </div>
             </div>
         </div>
     );
