@@ -1,0 +1,109 @@
+### Proste testy API w IntelliJ.
+### Wybierz środowisko w prawym górnym rogu pliku: "docker" (port 8090, nginx) albo "tomcat" (port 8080).
+### Środowiska i dane logowania: http-client.env.json (dla "docker" wpisz hasło z .env w polu password).
+### Najpierw uruchom "Login admin", reszta bierze token sama.
+
+### Health
+GET {{host}}/api/health
+
+### ---------- Katalog usług (publiczny) ----------
+
+### Wszystkie usługi (zapamiętuje id pierwszej, bo id zależą od stanu bazy)
+GET {{host}}/api/services
+
+> {% client.global.set("serviceId", response.body[0].id); %}
+
+### Tylko jedna kategoria
+GET {{host}}/api/services?category=Naprawa
+
+### Jedna usługa (strona szczegółów)
+GET {{host}}/api/services/{{serviceId}}
+
+### Brak usługi -> 404
+GET {{host}}/api/services/999
+
+### Kategorie do filtrów
+GET {{host}}/api/service-categories
+
+### ---------- Logowanie ----------
+
+### Login admin (zapisuje token)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+> {% client.global.set("token", response.body.accessToken); %}
+
+### Zły login -> 401
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "zle-haslo"
+}
+
+### ---------- Panel admina / technika ----------
+
+### Wszystkie zgłoszenia
+GET {{host}}/api/admin/repair-requests
+Authorization: Bearer {{token}}
+
+### Tylko nowe
+GET {{host}}/api/admin/repair-requests?status=NEW
+Authorization: Bearer {{token}}
+
+### Tylko w naprawie
+GET {{host}}/api/admin/repair-requests?status=IN_REPAIR
+Authorization: Bearer {{token}}
+
+### Szczegóły zgłoszenia z komentarzami (zakończone, 3 komentarze)
+GET {{host}}/api/admin/repair-requests/1045
+Authorization: Bearer {{token}}
+
+### Zmiana statusu
+PUT {{host}}/api/admin/repair-requests/1001/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "DIAGNOSING"
+}
+
+### Dodanie komentarza
+POST {{host}}/api/admin/repair-requests/1001/comments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "kind": "MESSAGE",
+  "content": "Zgłoszenie przyjęte, zaczynam diagnostykę."
+}
+
+### Bez tokenu -> 401/403
+GET {{host}}/api/admin/repair-requests
+
+### ---------- Konto zalogowanego ----------
+
+### Profil
+GET {{host}}/api/me
+Authorization: Bearer {{token}}
+
+### Moje zgłoszenia
+GET {{host}}/api/me/repair-requests
+Authorization: Bearer {{token}}
+
+### Nowe zgłoszenie (deviceCategoryId: 1 = Laptop)
+POST {{host}}/api/me/repair-requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "deviceCategoryId": 1,
+  "deviceName": "Dell Inspiron 15",
+  "problemDescription": "Laptop nie uruchamia się po podłączeniu ładowarki."
+}
