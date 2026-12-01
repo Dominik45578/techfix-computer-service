@@ -25,7 +25,7 @@ public class AuthServlet extends JsonServlet {
             case "/refresh" -> refresh(request, response);
             case "/logout" -> logout(request, response);
             case "/forgot-password", "/reset-password" -> passwordResetNotImplemented();
-            default -> throw new ApiException(HttpServletResponse.SC_NOT_FOUND, "Nie znaleziono zasobu");
+            default -> throw ApiException.notFound();
         }
     }
 

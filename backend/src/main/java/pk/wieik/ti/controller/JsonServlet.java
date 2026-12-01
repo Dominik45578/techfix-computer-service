@@ -9,11 +9,11 @@ import pk.wieik.ti.controller.dto.TokenResponse;
 import pk.wieik.ti.security.token.IssuedToken;
 import pk.wieik.ti.service.AuthenticatedUser;
 import pk.wieik.ti.service.EmailAlreadyRegisteredException;
-import pk.wieik.ti.service.UserNotFoundException;
+import pk.wieik.ti.service.ResourceNotFoundException;
 import tools.jackson.core.JacksonException;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.util.List;
 
 /**
  * Baza wszystkich kontrolerów REST.
@@ -39,7 +39,7 @@ abstract class JsonServlet extends HttpServlet {
             sendErrorOrRethrow(request, response, ex.status(), ex);
         } catch (EmailAlreadyRegisteredException ex) {
             sendErrorOrRethrow(request, response, HttpServletResponse.SC_CONFLICT, ex);
-        } catch (UserNotFoundException ex) {
+        } catch (ResourceNotFoundException ex) {
             sendErrorOrRethrow(request, response, HttpServletResponse.SC_NOT_FOUND, ex);
         } catch (IllegalArgumentException ex) {
             sendErrorOrRethrow(request, response, HttpServletResponse.SC_BAD_REQUEST, ex);
@@ -92,6 +92,22 @@ abstract class JsonServlet extends HttpServlet {
     protected static String endpoint(HttpServletRequest request) {
         String pathInfo = request.getPathInfo();
         return pathInfo == null || pathInfo.equals("/") ? "" : pathInfo;
+    }
+
+    protected static List<String> pathSegments(HttpServletRequest request) {
+        String endpoint = endpoint(request);
+        return endpoint.isEmpty() ? List.of() : List.of(endpoint.substring(1).split("/"));
+    }
+
+    protected static long pathId(String segment) {
+        try {
+            long id = Long.parseLong(segment);
+            if (id > 0) {
+                return id;
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        throw ApiException.notFound();
     }
 
     /** Gdy część odpowiedzi już poszła do klienta, nie da się podmienić jej na błąd. */

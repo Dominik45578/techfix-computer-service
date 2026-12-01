@@ -18,7 +18,7 @@ public class MeServlet extends JsonServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         switch (endpoint(request)) {
             case "" -> getProfile(request, response);
-            default -> throw notFound();
+            default -> throw ApiException.notFound();
         }
     }
 
@@ -27,7 +27,7 @@ public class MeServlet extends JsonServlet {
         switch (endpoint(request)) {
             case "" -> updateProfile(request, response);
             case "/password" -> changePassword(request, response);
-            default -> throw notFound();
+            default -> throw ApiException.notFound();
         }
     }
 
@@ -51,9 +51,5 @@ public class MeServlet extends JsonServlet {
         AuthenticatedUser user = app().auth().changePassword(userId, body.currentPassword(), body.newPassword());
         app().refreshTokens().revokeAll(user.id());
         sendTokens(request, response, user, app().refreshTokens().issue(user.id()));
-    }
-
-    private static ApiException notFound() {
-        return new ApiException(HttpServletResponse.SC_NOT_FOUND, "Nie znaleziono zasobu");
     }
 }
