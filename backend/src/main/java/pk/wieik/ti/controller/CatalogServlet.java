@@ -3,20 +3,30 @@ package pk.wieik.ti.controller;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import pk.wieik.ti.controller.dto.DeviceCategoryResponse;
 import pk.wieik.ti.model.CatalogItem;
 
 import java.io.IOException;
 import java.util.List;
 
-@WebServlet({"/api/services", "/api/services/*", "/api/service-categories"})
+@WebServlet({"/api/services", "/api/services/*", "/api/service-categories", "/api/device-categories"})
 public class CatalogServlet extends JsonServlet {
-    private static final String CATEGORIES_PATH = "/api/service-categories";
+    private static final String SERVICE_CATEGORIES_PATH = "/api/service-categories";
+    private static final String DEVICE_CATEGORIES_PATH = "/api/device-categories";
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        if (CATEGORIES_PATH.equals(request.getServletPath())) {
-            sendJson(response, HttpServletResponse.SC_OK, app().catalog().categories());
-            return;
+        switch (request.getServletPath()) {
+            case SERVICE_CATEGORIES_PATH -> {
+                sendJson(response, HttpServletResponse.SC_OK, app().catalog().categories());
+                return;
+            }
+            case DEVICE_CATEGORIES_PATH -> {
+                sendJson(response, HttpServletResponse.SC_OK,
+                        DeviceCategoryResponse.fromAll(app().catalog().deviceCategories()));
+                return;
+            }
+            default -> { }
         }
         List<String> path = pathSegments(request);
         switch (path.size()) {

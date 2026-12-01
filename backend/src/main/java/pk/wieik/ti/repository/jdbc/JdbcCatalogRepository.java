@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,11 +17,11 @@ import static pk.wieik.ti.repository.jdbc.SqlTypes.getMoney;
 
 final class JdbcCatalogRepository implements CatalogRepository {
     private static final String SELECT = """
-            SELECT s.id, s.service_name, k.kind_name, s.description, s.image_url, s.base_cost,
-                   s.estimated_duration_minutes, s.duration_label, s.warranty
+            SELECT s.id, s.device_categorie_id, s.service_name, k.kind_name, s.description, s.image_url,
+                   s.base_cost, s.estimated_duration_minutes, s.duration_label, s.warranty
             FROM services s JOIN service_kind k ON k.id = s.service_kind_id
-            WHERE s.is_active = 1
             """;
+    private static final String ACTIVE = "WHERE s.is_active = 1 ";
 
     private final Jdbc jdbc;
 
@@ -30,17 +31,25 @@ final class JdbcCatalogRepository implements CatalogRepository {
 
     @Override
     public List<CatalogItem> findAll() {
-        return load("ORDER BY s.id");
+        return load(ACTIVE + "ORDER BY s.id");
     }
 
     @Override
     public List<CatalogItem> findByCategory(String category) {
-        return load("AND k.kind_name = ? COLLATE NOCASE ORDER BY s.id", category);
+        return load(ACTIVE + "AND k.kind_name = ? COLLATE NOCASE ORDER BY s.id", category);
     }
 
     @Override
     public Optional<CatalogItem> findById(long id) {
-        return load("AND s.id = ?", id).stream().findFirst();
+        return load(ACTIVE + "AND s.id = ?", id).stream().findFirst();
+    }
+
+    @Override
+    public List<CatalogItem> findAllByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return load("WHERE s.id IN (" + Jdbc.placeholders(ids.size()) + ") ORDER BY s.id", ids.toArray());
     }
 
     @Override
@@ -67,15 +76,19 @@ final class JdbcCatalogRepository implements CatalogRepository {
 
     private static CatalogItem map(ResultSet rs, List<String> scope) throws SQLException {
         BigDecimal cost = getMoney(rs, "base_cost");
+        int minutes = rs.getInt("estimated_duration_minutes");
         String duration = rs.getString("duration_label");
         return new CatalogItem(
                 rs.getLong("id"),
+                rs.getLong("device_categorie_id"),
                 rs.getString("service_name"),
                 rs.getString("kind_name"),
                 rs.getString("description"),
                 rs.getString("image_url"),
                 "od " + cost.stripTrailingZeros().toPlainString() + " zł",
-                duration != null ? duration : minutesToText(rs.getInt("estimated_duration_minutes")),
+                cost,
+                duration != null ? duration : minutesToText(minutes),
+                minutes,
                 rs.getString("warranty"),
                 scope);
     }

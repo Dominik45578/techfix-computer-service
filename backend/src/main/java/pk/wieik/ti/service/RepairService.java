@@ -67,9 +67,8 @@ public class RepairService {
             if (repair.status() == newStatus) {
                 return repair;
             }
-            if (repair.status().isFinal()) {
-                throw new IllegalArgumentException("Zlecenie ma status " + repair.status()
-                        + " i nie można go już zmienić");
+            if (!repair.status().canTransitionTo(newStatus)) {
+                throw new InvalidStatusTransitionException(repair.status(), newStatus);
             }
             Repair updated = repair.withStatus(newStatus);
             if (!repairs.update(updated)) {

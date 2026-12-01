@@ -29,6 +29,11 @@ final class Jdbc implements TransactionRunner {
         this.dataSource = dataSource;
     }
 
+    /** {@code "?, ?, ?"} dla klauzuli {@code IN (...)}. */
+    static String placeholders(int count) {
+        return String.join(", ", java.util.Collections.nCopies(count, "?"));
+    }
+
     public <T> List<T> query(String sql, RowMapper<T> mapper, Object... params) {
         return execute(sql, Statement.NO_GENERATED_KEYS, params, ps -> {
             List<T> rows = new ArrayList<>();

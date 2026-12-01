@@ -9,10 +9,13 @@ import pk.wieik.ti.controller.dto.TokenResponse;
 import pk.wieik.ti.security.token.IssuedToken;
 import pk.wieik.ti.service.AuthenticatedUser;
 import pk.wieik.ti.service.EmailAlreadyRegisteredException;
+import pk.wieik.ti.service.InvalidStatusTransitionException;
 import pk.wieik.ti.service.ResourceNotFoundException;
 import tools.jackson.core.JacksonException;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 /**
@@ -38,6 +41,8 @@ abstract class JsonServlet extends HttpServlet {
         } catch (ApiException ex) {
             sendErrorOrRethrow(request, response, ex.status(), ex);
         } catch (EmailAlreadyRegisteredException ex) {
+            sendErrorOrRethrow(request, response, HttpServletResponse.SC_CONFLICT, ex);
+        } catch (InvalidStatusTransitionException ex) {
             sendErrorOrRethrow(request, response, HttpServletResponse.SC_CONFLICT, ex);
         } catch (ResourceNotFoundException ex) {
             sendErrorOrRethrow(request, response, HttpServletResponse.SC_NOT_FOUND, ex);
@@ -97,6 +102,30 @@ abstract class JsonServlet extends HttpServlet {
     protected static List<String> pathSegments(HttpServletRequest request) {
         String endpoint = endpoint(request);
         return endpoint.isEmpty() ? List.of() : List.of(endpoint.substring(1).split("/"));
+    }
+
+    protected static Long optionalLong(HttpServletRequest request, String name) {
+        String value = request.getParameter(name);
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(value.trim());
+        } catch (NumberFormatException ex) {
+            throw ApiException.badRequest("Parametr „" + name + "” musi być liczbą");
+        }
+    }
+
+    protected static LocalDate optionalDate(HttpServletRequest request, String name) {
+        String value = request.getParameter(name);
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (DateTimeParseException ex) {
+            throw ApiException.badRequest("Parametr „" + name + "” musi być datą w formacie RRRR-MM-DD");
+        }
     }
 
     protected static long pathId(String segment) {
