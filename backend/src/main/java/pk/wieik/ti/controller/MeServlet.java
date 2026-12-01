@@ -40,7 +40,7 @@ public class MeServlet extends JsonServlet {
         long userId = currentUser(request).id();
         UpdateProfileRequest body = readJson(request, UpdateProfileRequest.class);
         User updated = app().profiles().update(userId,
-                body.firstName(), body.lastName(), body.phoneNumber(), body.dateOfBirth());
+                body.firstName(), body.lastName(), body.email(), body.phone(), body.dateOfBirth());
         sendJson(response, HttpServletResponse.SC_OK, ProfileResponse.from(updated));
     }
 

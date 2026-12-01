@@ -6,6 +6,7 @@ import pk.wieik.ti.repository.UserRepository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +31,14 @@ final class JdbcUserRepository extends JdbcRepository<User> implements UserRepos
     @Override
     public List<User> findByRole(UserRole role) {
         return findWhere("role = ? ORDER BY last_name, first_name", toDb(role));
+    }
+
+    @Override
+    public List<User> findByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return findWhere("id IN (" + Jdbc.placeholders(ids.size()) + ")", ids.toArray());
     }
 
     @Override

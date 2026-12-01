@@ -5,7 +5,7 @@ import pk.wieik.ti.service.RegistrationRequest;
 import java.time.LocalDate;
 
 public record RegisterRequest(String email, String password, String firstName, String lastName,
-                              String phoneNumber, LocalDate dateOfBirth) {
+                              String phone, LocalDate dateOfBirth) {
     public RegisterRequest {
         RequestValidator.notBlank(email, "email");
         RequestValidator.notBlank(password, "password");
@@ -14,7 +14,7 @@ public record RegisterRequest(String email, String password, String firstName, S
     }
 
     public RegistrationRequest toRegistrationRequest() {
-        return new RegistrationRequest(email, password, firstName, lastName, phoneNumber, dateOfBirth);
+        return new RegistrationRequest(email, password, firstName, lastName, phone, dateOfBirth);
     }
 
     @Override

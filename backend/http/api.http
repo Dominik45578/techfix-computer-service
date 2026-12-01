@@ -22,8 +22,11 @@ GET {{host}}/api/services/{{serviceId}}
 ### Brak usługi -> 404
 GET {{host}}/api/services/999
 
-### Kategorie do filtrów
+### Kategorie usług do filtrów
 GET {{host}}/api/service-categories
+
+### Kategorie urządzeń
+GET {{host}}/api/device-categories
 
 ### ---------- Logowanie ----------
 
@@ -110,6 +113,18 @@ GET {{host}}/api/admin/repair-requests
 ### Profil
 GET {{host}}/api/me
 Authorization: Bearer {{token}}
+
+### Edycja profilu (e-mail, telefon)
+PUT {{host}}/api/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "firstName": "Admin",
+  "lastName": "Systemu",
+  "email": "{{adminEmail}}",
+  "phone": "123456789"
+}
 
 ### Moje zgłoszenia
 GET {{host}}/api/me/repair-requests
