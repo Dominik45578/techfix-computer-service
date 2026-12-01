@@ -65,13 +65,31 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/admin/repair-requests/1045
 Authorization: Bearer {{token}}
 
-### Zmiana statusu
+### Zmiana statusu NEW -> ACCEPTED (dozwolone: NEW -> ACCEPTED | REJECTED | CANCELLED)
 PUT {{host}}/api/admin/repair-requests/1001/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "status": "DIAGNOSING"
+  "status": "ACCEPTED"
+}
+
+### Niedozwolone przejście ACCEPTED -> COMPLETED -> 409
+PUT {{host}}/api/admin/repair-requests/1001/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "COMPLETED"
+}
+
+### Zlecenie zakończone nie wraca -> 409
+PUT {{host}}/api/admin/repair-requests/1045/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "IN_REPAIR"
 }
 
 ### Dodanie komentarza

@@ -34,12 +34,13 @@ final class JdbcRepairRepository extends JdbcRepository<Repair> implements Repai
     @Override
     public Repair insert(Repair repair) {
         long id = jdbc.insert("""
-                INSERT INTO repairs (user_id, device_category_id, device_name, problem_description,
-                                     status, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO repairs (user_id, device_category_id, service_id, technician_id, device_name, scope,
+                                     problem_description, status, created_at, updated_at, completed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                repair.userId(), repair.deviceCategoryId(), repair.deviceName(), repair.problemDescription(),
-                toDb(repair.status()), toDb(repair.createdAt()), toDb(repair.updatedAt()));
+                repair.userId(), repair.deviceCategoryId(), repair.serviceId(), repair.technicianId(),
+                repair.deviceName(), repair.scope(), repair.problemDescription(), toDb(repair.status()),
+                toDb(repair.createdAt()), toDb(repair.updatedAt()), toDb(repair.completedAt()));
         return repair.withId(id);
     }
 
@@ -47,11 +48,13 @@ final class JdbcRepairRepository extends JdbcRepository<Repair> implements Repai
     public boolean update(Repair repair) {
         return jdbc.update("""
                 UPDATE repairs
-                SET device_category_id = ?, device_name = ?, problem_description = ?, status = ?, updated_at = ?
+                SET device_category_id = ?, service_id = ?, technician_id = ?, device_name = ?, scope = ?,
+                    problem_description = ?, status = ?, updated_at = ?, completed_at = ?
                 WHERE id = ?
                 """,
-                repair.deviceCategoryId(), repair.deviceName(), repair.problemDescription(),
-                toDb(repair.status()), toDb(repair.updatedAt()), repair.id()) == 1;
+                repair.deviceCategoryId(), repair.serviceId(), repair.technicianId(), repair.deviceName(),
+                repair.scope(), repair.problemDescription(), toDb(repair.status()),
+                toDb(repair.updatedAt()), toDb(repair.completedAt()), repair.id()) == 1;
     }
 
     private static Repair map(ResultSet rs) throws SQLException {
@@ -63,6 +66,10 @@ final class JdbcRepairRepository extends JdbcRepository<Repair> implements Repai
                 rs.getString("problem_description"),
                 getEnum(rs, "status", RepairStatus.class),
                 getDateTime(rs, "created_at"),
-                getDateTime(rs, "updated_at"));
+                getDateTime(rs, "updated_at"),
+                getNullableLong(rs, "technician_id"),
+                getNullableLong(rs, "service_id"),
+                rs.getString("scope"),
+                getDateTime(rs, "completed_at"));
     }
 }

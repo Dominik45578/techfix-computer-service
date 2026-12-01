@@ -9,6 +9,7 @@ import pk.wieik.ti.controller.dto.TokenResponse;
 import pk.wieik.ti.security.token.IssuedToken;
 import pk.wieik.ti.service.AuthenticatedUser;
 import pk.wieik.ti.service.EmailAlreadyRegisteredException;
+import pk.wieik.ti.service.InvalidStatusTransitionException;
 import pk.wieik.ti.service.ResourceNotFoundException;
 import tools.jackson.core.JacksonException;
 
@@ -38,6 +39,8 @@ abstract class JsonServlet extends HttpServlet {
         } catch (ApiException ex) {
             sendErrorOrRethrow(request, response, ex.status(), ex);
         } catch (EmailAlreadyRegisteredException ex) {
+            sendErrorOrRethrow(request, response, HttpServletResponse.SC_CONFLICT, ex);
+        } catch (InvalidStatusTransitionException ex) {
             sendErrorOrRethrow(request, response, HttpServletResponse.SC_CONFLICT, ex);
         } catch (ResourceNotFoundException ex) {
             sendErrorOrRethrow(request, response, HttpServletResponse.SC_NOT_FOUND, ex);
