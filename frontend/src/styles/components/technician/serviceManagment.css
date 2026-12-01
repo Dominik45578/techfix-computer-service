@@ -1,0 +1,75 @@
+.service-management-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.service-management-header h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.service-management-header p {
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.add-service-btn {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--primary);
+    color: var(--white);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.add-service-btn:hover {
+    background-color: var(--primary-hover);
+}
+
+.service-management-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.service-management-pagination {
+    display: flex;
+    justify-content: center;
+    margin-top: 24px;
+}
+
+.service-management-results {
+    margin: 20px 0 16px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.service-management-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+/* Responsywność */
+
+@media (max-width: 1100px) {
+    .service-management-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .service-management-grid {
+        grid-template-columns: 1fr;
+    }
+}

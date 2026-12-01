@@ -1,8 +1,14 @@
-import { ListFilter } from "lucide-react";
 import Select from "../common/Select.jsx";
-import "../../styles/components/serviceTickets/TicketFillters.css"
+import FiltersLayout from "../../layouts/FiltersLayout.jsx";
 
-export default function TicketFilters({filters, onChange, onReset, services = [], showStatus = false, dateLabel = "Data zgłoszenia"}) {
+export default function TicketFilters({
+                                          filters,
+                                          onChange,
+                                          onReset,
+                                          services = [],
+                                          showStatus = false,
+                                          dateLabel = "Data zgłoszenia"
+                                      }) {
     const serviceOptions = [
         { value: "all", label: "Wszystkie usługi" },
         ...services.map(service => ({
@@ -23,90 +29,72 @@ export default function TicketFilters({filters, onChange, onReset, services = []
     ];
 
     return (
-        <div className="ticket-filters">
+        <FiltersLayout onReset={onReset}>
 
-            <div className="ticket-filters-header">
-                <div className="ticket-filters-title">
-                    <ListFilter size={18} />
-                    <h3>Filtry</h3>
-                </div>
+            <Select
+                id="filter-service"
+                label="Usługa"
+                value={filters.service}
+                options={serviceOptions}
+                onChange={event =>
+                    onChange("service", event.target.value)
+                }
+            />
 
-                <button
-                    type="button"
-                    className="ticket-filters-reset"
-                    onClick={onReset}
-                >
-                    Wyczyść filtry
-                </button>
-            </div>
-
-            <div className="ticket-filters-fields">
-
+            {showStatus && (
                 <Select
-                    id="filter-service"
-                    label="Usługa"
-                    value={filters.service}
-                    options={serviceOptions}
+                    id="filter-status"
+                    label="Status"
+                    value={filters.status}
+                    options={statusOptions}
                     onChange={event =>
-                        onChange("service", event.target.value)
+                        onChange("status", event.target.value)
                     }
                 />
+            )}
 
-                {showStatus && (
-                    <Select
-                        id="filter-status"
-                        label="Status"
-                        value={filters.status}
-                        options={statusOptions}
-                        onChange={event =>
-                            onChange("status", event.target.value)
-                        }
-                    />
-                )}
+            <div className="filter-field">
+                <label htmlFor="filter-date-from">
+                    {dateLabel} od
+                </label>
 
-                <div className="ticket-filter-date">
-                    <label htmlFor="filter-date-from">
-                        {dateLabel} od
-                    </label>
-
-                    <input
-                        id="filter-date-from"
-                        type="date"
-                        value={filters.dateFrom}
-                        max={filters.dateTo || undefined}
-                        onChange={event =>
-                            onChange("dateFrom", event.target.value)
-                        }
-                    />
-                </div>
-
-                <div className="ticket-filter-date">
-                    <label htmlFor="filter-date-to">
-                        {dateLabel} do
-                    </label>
-
-                    <input
-                        id="filter-date-to"
-                        type="date"
-                        value={filters.dateTo}
-                        min={filters.dateFrom || undefined}
-                        onChange={event =>
-                            onChange("dateTo", event.target.value)
-                        }
-                    />
-                </div>
-
-                <Select
-                    id="filter-sort"
-                    label="Sortowanie"
-                    value={filters.sort}
-                    options={sortOptions}
+                <input
+                    id="filter-date-from"
+                    type="date"
+                    value={filters.dateFrom}
+                    max={filters.dateTo || undefined}
                     onChange={event =>
-                        onChange("sort", event.target.value)
+                        onChange("dateFrom", event.target.value)
                     }
                 />
-
             </div>
-        </div>
+
+            <div className="filter-field">
+                <label htmlFor="filter-date-to">
+                    {dateLabel} do
+                </label>
+
+                <input
+                    id="filter-date-to"
+                    type="date"
+                    value={filters.dateTo}
+                    min={filters.dateFrom || undefined}
+                    onChange={event =>
+                        onChange("dateTo", event.target.value)
+                    }
+                />
+            </div>
+
+            <Select
+                id="filter-sort"
+                label="Sortowanie"
+                value={filters.sort}
+                options={sortOptions}
+                onChange={event =>
+                    onChange("sort", event.target.value)
+                }
+            />
+
+        </FiltersLayout>
     );
 }

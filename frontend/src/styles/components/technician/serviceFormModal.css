@@ -1,0 +1,151 @@
+.service-modal-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.service-modal-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 20px;
+    padding: 24px;
+    overflow-y: auto;
+}
+
+.service-form-top,
+.service-form-bottom {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.service-form-basic {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.service-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.service-form-field > label {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+/* Wspólne komponenty */
+
+.service-modal-form .input-group,
+.service-modal-form .textarea-field,
+.service-modal-form .select-field {
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+}
+
+/* Zakres usługi */
+
+.service-scope-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.service-scope-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.service-scope-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.service-scope-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.service-scope-remove:hover {
+    background: var(--alert-light);
+    border-color: var(--alert-primary);
+    color: var(--alert-primary);
+}
+
+.service-scope-add {
+    align-self: flex-start;
+}
+
+/* Komunikat błędu */
+
+.service-form-error {
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--alert-light);
+    color: var(--alert-primary);
+    font-size: 14px;
+}
+
+/* Stopka */
+
+.service-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 18px 24px;
+    border-top: 1px solid var(--border);
+}
+
+.service-required-info {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.service-modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Responsywność */
+
+@media (max-width: 600px) {
+    .service-form-top,
+    .service-form-bottom {
+        grid-template-columns: 1fr;
+    }
+
+    .service-modal-body,
+    .service-modal-footer {
+        padding: 16px;
+    }
+
+    .service-modal-actions {
+        width: 100%;
+    }
+
+    .service-modal-actions > button {
+        flex: 1;
+    }
+}

@@ -1,0 +1,22 @@
+.technician-panel {
+    width: 100%;
+    min-height: 100vh;
+    padding: 30px 8% 30px;
+}
+
+.technician-panel-header {
+    margin-bottom: 24px;
+}
+
+.technician-panel-header h1 {
+    margin: 0 0 8px;
+    font-size: 32px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.technician-panel-header p {
+    margin: 0;
+    font-size: 15px;
+    color: #64748b;
+}

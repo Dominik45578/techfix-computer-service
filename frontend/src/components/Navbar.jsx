@@ -1,5 +1,11 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation , Link} from "react-router-dom";
+import {
+    useNavigate,
+    useLocation,
+    Link,
+    NavLink
+} from "react-router-dom";
+
 import { useAuth } from "../context/AuthContext.jsx";
 import { CircleUserRound } from "lucide-react";
 import Button from "./common/Button.jsx";
@@ -10,26 +16,49 @@ import logoImage from "../assets/images/logo.png";
 export default function Navbar() {
     const navigate = useNavigate();
     const location = useLocation();
-    const { isLoggedIn , isAdmin } = useAuth();
 
-    function scrollToSection(sectionId) {
-        setMenuOpen(false);
-
-        if (location.pathname !== "/") {
-            navigate(`/#${sectionId}`);
-        } else {
-            document.getElementById(sectionId)?.scrollIntoView({
-                behavior: "smooth",
-                block: "start"
-            });
-        }
-    }
+    const { isLoggedIn, isAdmin } = useAuth();
 
     const [menuOpen, setMenuOpen] = useState(false);
 
     function handleNavigate(path) {
         navigate(path);
         setMenuOpen(false);
+    }
+
+    function scrollToSection(sectionId) {
+        setMenuOpen(false);
+
+        if (
+            location.pathname === "/" &&
+            location.hash === `#${sectionId}`
+        ) {
+            document.getElementById(sectionId)?.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        } else {
+            navigate(`/#${sectionId}`);
+        }
+    }
+
+    function isSectionActive(sectionId) {
+        if (sectionId === "services" &&
+            location.pathname.startsWith("/services/")) {
+            return true;
+        }
+
+        if (location.pathname !== "/") {
+            return false;
+        }
+
+        const currentSection = location.hash.slice(1) || "home";
+
+        return currentSection === sectionId;
+    }
+
+    function getSectionClass(sectionId) {
+        return `nav-link ${isSectionActive(sectionId) ? "active" : ""}`;
     }
 
     useEffect(() => {
@@ -45,6 +74,7 @@ export default function Navbar() {
 
     return (
         <header className="navbar">
+
             <Link
                 to="/"
                 className="navbar-brand"
@@ -77,84 +107,67 @@ export default function Navbar() {
 
                 <Link
                     to="/#home"
-                    onClick={(event) => {
-                        if (location.pathname === "/") {
-                            event.preventDefault();
-                            scrollToSection("home");
-                        } else {
-                            setMenuOpen(false);
-                        }
+                    className={getSectionClass("home")}
+                    onClick={event => {
+                        event.preventDefault();
+                        scrollToSection("home");
                     }}
-                    className="nav-link"
                 >
                     Strona główna
                 </Link>
 
-
                 <Link
                     to="/#services"
-                    onClick={(event) => {
-                        if (location.pathname === "/") {
-                            event.preventDefault();
-                            scrollToSection("services");
-                        } else {
-                            setMenuOpen(false);
-                        }
+                    className={getSectionClass("services")}
+                    onClick={event => {
+                        event.preventDefault();
+                        scrollToSection("services");
                     }}
-                    className="nav-link"
                 >
                     Usługi
                 </Link>
 
                 <Link
                     to="/#contact"
-                    onClick={(event) => {
-                        if (location.pathname === "/") {
-                            event.preventDefault();
-                            scrollToSection("contact");
-                        } else {
-                            setMenuOpen(false);
-                        }
+                    className={getSectionClass("contact")}
+                    onClick={event => {
+                        event.preventDefault();
+                        scrollToSection("contact");
                     }}
-                    className="nav-link"
                 >
                     Kontakt
                 </Link>
 
                 {isAdmin && (
                     <>
-                        <Link
+                        <NavLink
                             to="/tickets"
                             className="nav-link"
-                            aria-label="Zgłoszenie"
-                            onClick={() => handleNavigate("/tickets")}
+                            onClick={() => setMenuOpen(false)}
                         >
                             Zgłoszenia
-                        </Link>
+                        </NavLink>
 
-                        <Link
-                            to="/panel"
+                        <NavLink
+                            to="/technical/panel"
                             className="nav-link"
-                            aria-label="Panel serwisanta"
                             onClick={() => setMenuOpen(false)}
                         >
                             Panel Serwisanta
-                        </Link>
+                        </NavLink>
                     </>
                 )}
 
                 <div className="navbar-actions">
                     {isLoggedIn ? (
-                        <>
-                            <Link
-                                to="/account"
-                                className="navbar-account"
-                                aria-label="Moje konto"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                <CircleUserRound size={28} />
-                            </Link>
-                        </>
+                        <NavLink
+                            to="/account"
+                            className="navbar-account"
+                            aria-label="Moje konto"
+                            onClick={() => setMenuOpen(false)}
+                        >
+                            <CircleUserRound size={28} />
+                        </NavLink>
                     ) : (
                         <>
                             <Button
@@ -171,6 +184,7 @@ export default function Navbar() {
                         </>
                     )}
                 </div>
+
             </nav>
         </header>
     );

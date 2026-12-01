@@ -39,6 +39,21 @@
     --status-color: #0f766e;
 }
 
+.status-active {
+    background-color: var(--success-light);
+    border: 1px solid var(--success-primary);
+    color: var(--success-primary);
+    box-shadow: 0 0 6px var(--success-light);
+}
+
+.status-inactive {
+    background-color: var(--alert-light);
+    border: 1px solid var(--alert-primary);
+    color: var(--alert-primary);
+    box-shadow: 0 0 6px var(--alert-light);
+}
+
+
 /* Edytowalny badge */
 
 .select-badge .select-trigger.status-badge {
