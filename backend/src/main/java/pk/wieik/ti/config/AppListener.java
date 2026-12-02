@@ -24,7 +24,8 @@ public class AppListener implements ServletContextListener {
             System.out.println("SQLite: " + database.file());
 
             AppContext context = AppContext.create(new JdbcRepositories(database.dataSource()),
-                    JwtSecret.fromEnvironment(servletContext));
+                    JwtSecret.fromEnvironment(servletContext),
+                    database.file().getParent().resolve("uploads"));
             context.register(servletContext);
             createFirstAdminIfConfigured(context, servletContext);
 

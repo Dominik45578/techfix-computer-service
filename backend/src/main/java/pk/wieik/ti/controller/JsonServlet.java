@@ -14,6 +14,7 @@ import pk.wieik.ti.service.ResourceNotFoundException;
 import tools.jackson.core.JacksonException;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -61,8 +62,12 @@ abstract class JsonServlet extends HttpServlet {
     }
 
     protected <T> T readJson(HttpServletRequest request, Class<T> type) throws IOException {
+        return readJson(request.getInputStream(), type);
+    }
+
+    protected <T> T readJson(InputStream body, Class<T> type) {
         try {
-            return app.json().readValue(request.getInputStream(), type);
+            return app.json().readValue(body, type);
         } catch (JacksonException ex) {
             if (ex.getCause() instanceof IllegalArgumentException invalid) {
                 throw ApiException.badRequest(invalid.getMessage());

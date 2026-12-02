@@ -1,6 +1,6 @@
 # Kontrakt API backendu
 
-Opis tego, co backend robi dzisiaj na branchu `profile-and-catalog-fields`. Nie trzeba zaglądać do servletów ani do frontu.
+Opis tego, co backend robi dzisiaj na branchu `port/ticket-service`. Nie trzeba zaglądać do servletów ani do frontu.
 
 Przy każdej grupie jest znacznik:
 
@@ -33,6 +33,7 @@ Każdy błąd ma ten sam kształt, a `message` można pokazać użytkownikowi:
 | 403 | zalogowany, ale bez roli `admin` |
 | 404 | brak zasobu albo id w adresie nie jest dodatnią liczbą |
 | 409 | e-mail zajęty, niedozwolone przejście statusu zgłoszenia |
+| 413 | za duże zdjęcie usługi |
 | 501 | reset hasła (jeszcze nie zrobiony) |
 | 500 | błąd serwera |
 
@@ -48,46 +49,53 @@ Publiczny. Odpowiedź 200: `{ "status": "UP" }`
 
 ## Katalog usług (GOTOWE)
 
-Wszystko publiczne. Pokazuje tylko aktywne usługi.
-
-### GET /api/services
-
-Parametr opcjonalny `category` (np. `Naprawa`, wielkość liter bez znaczenia). Nieznana kategoria daje pustą listę, nie błąd. Bez parametru dostajesz wszystkie usługi, sortowane po `id`.
-
-Odpowiedź 200, tablica:
+Kształt usługi jest taki sam jak w `services.json`:
 
 ```json
-[
-  {
-    "id": 1,
-    "deviceCategoryId": 2,
-    "name": "Naprawa laptopów i notebooków",
-    "category": "Naprawa",
-    "description": "Kompleksowy serwis laptopów.",
-    "image": "/images/services/img2.png",
-    "price": "od 100 zł",
-    "basePrice": 100,
-    "duration": "1–3 dni",
-    "durationMinutes": 1440,
-    "warranty": "1 rok",
-    "scope": ["Diagnoza i identyfikacja usterki", "Wymiana uszkodzonych podzespołów"]
-  }
-]
+{
+  "id": 1,
+  "name": "Naprawa laptopów i notebooków",
+  "category": "Naprawa",
+  "description": "Kompleksowy serwis laptopów.",
+  "image": "/images/services/img2.png",
+  "price": "od 100 zł",
+  "duration": "1–3 dni",
+  "warranty": "1 rok",
+  "scope": ["Diagnoza i identyfikacja usterki", "Wymiana uszkodzonych podzespołów"],
+  "isActive": true
+}
 ```
 
-Front używa pól `id, name, category, description, image, price, duration, warranty, scope`. `deviceCategoryId`, `basePrice` i `durationMinutes` są dodatkowe. `warranty` i `image` mogą być `null`.
+`price` i `duration` to dowolny tekst. `warranty` i `image` mogą być `null`. Wgrane zdjęcia mają adres `/api/images/<plik>`.
 
-### GET /api/services/{id}
+### Publiczne
 
-Odpowiedź 200: jedna usługa w tym samym kształcie. 404, gdy usługi nie ma albo jest nieaktywna.
+- `GET /api/services`: tylko aktywne usługi, sortowane po `id`. Opcjonalny parametr `category` (wielkość liter bez znaczenia, nieznana kategoria daje pustą listę).
+- `GET /api/services/{id}`: jedna usługa, także nieaktywna. 404, gdy jej nie ma.
+- `GET /api/service-categories`: kategorie, które mają aktywne usługi, np. `["Naprawa", "Wymiana", "Oprogramowanie", "Modernizacja"]`. Opcji "Wszystkie" nie ma, dodaje ją front.
+- `GET /api/device-categories`: `[ { "id": 1, "name": "Laptop", "description": "..." } ]`, sortowane po nazwie.
+- `GET /api/images/{plik}`: wgrane zdjęcie usługi.
 
-### GET /api/service-categories
+### Panel technika (rola `admin`)
 
-Odpowiedź 200: `["Naprawa", "Wymiana", "Oprogramowanie", "Modernizacja"]`. Tylko kategorie, które mają aktywne usługi. Opcji "Wszystkie" nie ma, dodaje ją front.
+- `GET /api/admin/services`: wszystkie usługi, także nieaktywne, sortowane po `id`.
+- `GET /api/admin/services/{id}`: jedna usługa.
+- `GET /api/admin/service-categories`: wszystkie kategorie do listy wyboru w formularzu.
+- `POST /api/admin/services`: nowa usługa, odpowiedź 201 z usługą.
+- `PUT /api/admin/services/{id}`: zapis całej usługi, odpowiedź 200 z usługą.
 
-### GET /api/device-categories
+POST i PUT przyjmują dwa formaty:
 
-Odpowiedź 200: `[ { "id": 1, "name": "Laptop", "description": "..." } ]`. Lista do listy wyboru urządzenia, sortowana po nazwie.
+1. `application/json`: same dane usługi.
+2. `multipart/form-data` (gdy jest nowe zdjęcie): część `service` z JSON-em usługi i część `image` z plikiem JPG, PNG albo WEBP (najwyżej 5 MB). Wgrany plik zastępuje pole `image`.
+
+```js
+const body = new FormData();
+body.append("service", new Blob([JSON.stringify(serviceData)], { type: "application/json" }));
+if (imageFile) body.append("image", imageFile);
+```
+
+Dane usługi to pola z formularza: `name`, `category`, `description`, `price`, `duration` są wymagane. `warranty`, `image`, `scope`, `isActive` są opcjonalne. Puste punkty `scope` są pomijane, brak `isActive` oznacza `true`. `category` musi być jedną z kategorii z `GET /api/admin/service-categories`, inaczej 400. Pusty `image` bez pliku usuwa zdjęcie. Za duży plik daje 413.
 
 ---
 

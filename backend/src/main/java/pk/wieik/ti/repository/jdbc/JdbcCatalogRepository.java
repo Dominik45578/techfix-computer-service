@@ -3,25 +3,24 @@ package pk.wieik.ti.repository.jdbc;
 import pk.wieik.ti.model.CatalogItem;
 import pk.wieik.ti.repository.CatalogRepository;
 
-import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static pk.wieik.ti.repository.jdbc.SqlTypes.getMoney;
+import static pk.wieik.ti.repository.jdbc.SqlTypes.getBoolean;
+import static pk.wieik.ti.repository.jdbc.SqlTypes.toDb;
 
 final class JdbcCatalogRepository implements CatalogRepository {
     private static final String SELECT = """
-            SELECT s.id, s.device_categorie_id, s.service_name, k.kind_name, s.description, s.image_url,
-                   s.base_cost, s.estimated_duration_minutes, s.duration_label, s.warranty
+            SELECT s.id, s.service_name, k.kind_name, s.description, s.image_url, s.price_label,
+                   s.duration_label, s.warranty, s.is_active
             FROM services s JOIN service_kind k ON k.id = s.service_kind_id
             """;
-    private static final String ACTIVE = "WHERE s.is_active = 1 ";
+    private static final String KIND_ID = "(SELECT id FROM service_kind WHERE kind_name = ?)";
 
     private final Jdbc jdbc;
 
@@ -30,26 +29,23 @@ final class JdbcCatalogRepository implements CatalogRepository {
     }
 
     @Override
-    public List<CatalogItem> findAll() {
-        return load(ACTIVE + "ORDER BY s.id");
+    public List<CatalogItem> findActive() {
+        return load("WHERE s.is_active = 1 ORDER BY s.id");
     }
 
     @Override
-    public List<CatalogItem> findByCategory(String category) {
-        return load(ACTIVE + "AND k.kind_name = ? COLLATE NOCASE ORDER BY s.id", category);
+    public List<CatalogItem> findActiveByCategory(String category) {
+        return load("WHERE s.is_active = 1 AND k.kind_name = ? COLLATE NOCASE ORDER BY s.id", category);
+    }
+
+    @Override
+    public List<CatalogItem> findAll() {
+        return load("ORDER BY s.id");
     }
 
     @Override
     public Optional<CatalogItem> findById(long id) {
-        return load(ACTIVE + "AND s.id = ?", id).stream().findFirst();
-    }
-
-    @Override
-    public List<CatalogItem> findAllByIds(Collection<Long> ids) {
-        if (ids.isEmpty()) {
-            return List.of();
-        }
-        return load("WHERE s.id IN (" + Jdbc.placeholders(ids.size()) + ") ORDER BY s.id", ids.toArray());
+        return load("WHERE s.id = ?", id).stream().findFirst();
     }
 
     @Override
@@ -59,6 +55,44 @@ final class JdbcCatalogRepository implements CatalogRepository {
                 JOIN services s ON s.service_kind_id = k.id AND s.is_active = 1
                 ORDER BY k.id
                 """, rs -> rs.getString(1));
+    }
+
+    @Override
+    public CatalogItem insert(CatalogItem item) {
+        long id = jdbc.insert("""
+                INSERT INTO services (service_name, service_kind_id, description, image_url, price_label,
+                                      duration_label, warranty, is_active)
+                VALUES (?, %s, ?, ?, ?, ?, ?, ?)
+                """.formatted(KIND_ID),
+                item.name(), item.category(), item.description(), item.image(), item.price(),
+                item.duration(), item.warranty(), toDb(item.active()));
+        saveScope(id, item.scope());
+        return item.withId(id);
+    }
+
+    @Override
+    public boolean update(CatalogItem item) {
+        int changed = jdbc.update("""
+                UPDATE services
+                SET service_name = ?, service_kind_id = %s, description = ?, image_url = ?, price_label = ?,
+                    duration_label = ?, warranty = ?, is_active = ?
+                WHERE id = ?
+                """.formatted(KIND_ID),
+                item.name(), item.category(), item.description(), item.image(), item.price(),
+                item.duration(), item.warranty(), toDb(item.active()), item.id());
+        if (changed != 1) {
+            return false;
+        }
+        jdbc.update("DELETE FROM service_scope_items WHERE service_id = ?", item.id());
+        saveScope(item.id(), item.scope());
+        return true;
+    }
+
+    private void saveScope(long serviceId, List<String> scope) {
+        for (int i = 0; i < scope.size(); i++) {
+            jdbc.update("INSERT INTO service_scope_items (service_id, position, label) VALUES (?, ?, ?)",
+                    serviceId, i + 1, scope.get(i));
+        }
     }
 
     private List<CatalogItem> load(String conditionAndOrder, Object... params) {
@@ -75,25 +109,16 @@ final class JdbcCatalogRepository implements CatalogRepository {
     }
 
     private static CatalogItem map(ResultSet rs, List<String> scope) throws SQLException {
-        BigDecimal cost = getMoney(rs, "base_cost");
-        int minutes = rs.getInt("estimated_duration_minutes");
-        String duration = rs.getString("duration_label");
         return new CatalogItem(
                 rs.getLong("id"),
-                rs.getLong("device_categorie_id"),
                 rs.getString("service_name"),
                 rs.getString("kind_name"),
                 rs.getString("description"),
                 rs.getString("image_url"),
-                "od " + cost.stripTrailingZeros().toPlainString() + " zł",
-                cost,
-                duration != null ? duration : minutesToText(minutes),
-                minutes,
+                rs.getString("price_label"),
+                rs.getString("duration_label"),
                 rs.getString("warranty"),
-                scope);
-    }
-
-    private static String minutesToText(int minutes) {
-        return minutes % 60 == 0 ? (minutes / 60) + " godz." : minutes + " min";
+                scope,
+                getBoolean(rs, "is_active"));
     }
 }

@@ -50,6 +50,73 @@ Content-Type: application/json
   "password": "zle-haslo"
 }
 
+### ---------- Panel technika: usługi ----------
+
+### Wszystkie usługi, także nieaktywne
+GET {{host}}/api/admin/services
+Authorization: Bearer {{token}}
+
+### Kategorie do formularza
+GET {{host}}/api/admin/service-categories
+Authorization: Bearer {{token}}
+
+### Nowa usługa (JSON, bez zdjęcia)
+POST {{host}}/api/admin/services
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Wymiana ekranu smartfona",
+  "category": "Wymiana",
+  "description": "Wymiana pękniętego wyświetlacza.",
+  "price": "od 200 zł",
+  "duration": "1 dzień",
+  "warranty": "6 miesięcy",
+  "scope": ["Demontaż", "Montaż nowego ekranu", "Test dotyku"],
+  "isActive": false
+}
+
+> {% client.global.set("newServiceId", response.body.id); %}
+
+### Edycja ze zdjęciem (multipart)
+PUT {{host}}/api/admin/services/{{newServiceId}}
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=granica
+
+--granica
+Content-Disposition: form-data; name="service"
+Content-Type: application/json
+
+{
+  "name": "Wymiana ekranu smartfona",
+  "category": "Wymiana",
+  "description": "Wymiana pękniętego wyświetlacza.",
+  "price": "od 250 zł",
+  "duration": "1–2 dni",
+  "warranty": "6 miesięcy",
+  "scope": ["Demontaż", "Montaż nowego ekranu"],
+  "isActive": true
+}
+--granica
+Content-Disposition: form-data; name="image"; filename="img1.png"
+Content-Type: image/png
+
+< ../../frontend/public/images/services/img1.png
+--granica--
+
+### Nieznana kategoria -> 400
+POST {{host}}/api/admin/services
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "X",
+  "category": "Nie ma takiej",
+  "description": "X",
+  "price": "1 zł",
+  "duration": "1 dzień"
+}
+
 ### ---------- Panel admina / technika ----------
 
 ### Wszystkie zgłoszenia
