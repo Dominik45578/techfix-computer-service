@@ -14,11 +14,6 @@ import pk.wieik.ti.repository.UserRepository;
 
 import javax.sql.DataSource;
 
-/**
- * Jedyna publiczna klasa pakietu {@code repository.jdbc}: tworzy implementacje JDBC
- * i oddaje je jako interfejsy z {@code repository}. Reszta pakietu jest package-private,
- * więc poza nim nie da się sięgnąć po {@code Jdbc} ani {@code Jdbc*Repository}.
- */
 public final class JdbcRepositories {
     private final Jdbc jdbc;
 

@@ -11,7 +11,6 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Collections;
 
-/** Start aplikacji: baza → repozytoria → serwisy → {@link AppContext}. */
 @WebListener
 public class AppListener implements ServletContextListener {
     private Database database;

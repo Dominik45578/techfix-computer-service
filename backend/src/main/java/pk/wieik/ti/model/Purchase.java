@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
-/** Tabela {@code purchases}. */
 public record Purchase(long id, long userId, long serviceId, BigDecimal totalValue,
                        PaymentStatus paymentStatus, LocalDateTime createdAt) {
 
@@ -17,7 +16,6 @@ public record Purchase(long id, long userId, long serviceId, BigDecimal totalVal
         Checks.notNull(createdAt, "createdAt");
     }
 
-    /** Nowy zakup oczekujący na płatność (id = 0). */
     public static Purchase of(long userId, long serviceId, BigDecimal totalValue) {
         return new Purchase(0, userId, serviceId, totalValue,
                 PaymentStatus.PENDING, LocalDateTime.now(ZoneOffset.UTC));

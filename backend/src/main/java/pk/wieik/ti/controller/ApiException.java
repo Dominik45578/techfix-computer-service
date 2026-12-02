@@ -2,7 +2,6 @@ package pk.wieik.ti.controller;
 
 import jakarta.servlet.http.HttpServletResponse;
 
-/** Błąd z konkretnym statusem HTTP. {@link JsonServlet} zamienia go na {@link ApiError}. */
 class ApiException extends RuntimeException {
     private final int status;
 

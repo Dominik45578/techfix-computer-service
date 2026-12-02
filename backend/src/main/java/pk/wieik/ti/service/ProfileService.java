@@ -8,7 +8,6 @@ import java.time.LocalDate;
 
 import static pk.wieik.ti.service.UserValidation.*;
 
-/** Dane profilu zalogowanego użytkownika. Rola i hasło zmieniają się gdzie indziej. */
 public class ProfileService {
     private final UserRepository users;
 

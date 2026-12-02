@@ -5,10 +5,6 @@ import pk.wieik.ti.repository.CrudRepository;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Wspólna część adapterów JDBC: operacje po {@code id} i pomocnicze zapytania
- * {@code SELECT * FROM <tabela> WHERE ...}. Podklasy dopisują tylko insert/update i zapytania własne.
- */
 abstract class JdbcRepository<T> implements CrudRepository<T> {
     protected final Jdbc jdbc;
     protected final RowMapper<T> mapper;
@@ -40,7 +36,6 @@ abstract class JdbcRepository<T> implements CrudRepository<T> {
         return jdbc.update("DELETE FROM " + table + " WHERE id = ?", id) == 1;
     }
 
-    /** @param conditionAndOrder fragment po {@code WHERE}, np. {@code "user_id = ? ORDER BY id"} */
     protected List<T> findWhere(String conditionAndOrder, Object... params) {
         return jdbc.query("SELECT * FROM " + table + " WHERE " + conditionAndOrder, mapper, params);
     }

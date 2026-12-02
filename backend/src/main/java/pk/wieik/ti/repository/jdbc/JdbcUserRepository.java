@@ -54,7 +54,6 @@ final class JdbcUserRepository extends JdbcRepository<User> implements UserRepos
         return user.withId(id);
     }
 
-    /** Aktualizuje dane profilu i rolę. Hasło zmienia się osobno przez {@link #updatePassword}. */
     @Override
     public boolean update(User user) {
         return jdbc.update("""

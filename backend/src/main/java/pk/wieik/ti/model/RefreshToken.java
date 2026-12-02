@@ -4,7 +4,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
-/** Tabela {@code refresh_tokens}. Sam token zna tylko klient, w bazie jest jego hash. */
 public record RefreshToken(long id, long userId, String tokenHash, String familyId,
                            LocalDateTime createdAt, LocalDateTime expiresAt, LocalDateTime revokedAt) {
 

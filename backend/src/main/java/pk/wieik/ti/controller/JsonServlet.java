@@ -18,9 +18,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
-/**
- * Baza wszystkich kontrolerów REST.
- */
 abstract class JsonServlet extends HttpServlet {
     private AppContext app;
 
@@ -63,10 +60,6 @@ abstract class JsonServlet extends HttpServlet {
         sendJson(response, status, ApiError.of(status, message, path));
     }
 
-    /**
-     * Czyta treść żądania jako {@code type}. Niepoprawny JSON albo zła struktura daje 400.
-     * Jeśli konstruktor rekordu odrzuci dane (np. {@code Checks.notBlank}), klient dostaje jego komunikat.
-     */
     protected <T> T readJson(HttpServletRequest request, Class<T> type) throws IOException {
         try {
             return app.json().readValue(request.getInputStream(), type);
@@ -85,7 +78,6 @@ abstract class JsonServlet extends HttpServlet {
         throw new ApiException(HttpServletResponse.SC_UNAUTHORIZED, "Wymagane uwierzytelnienie");
     }
 
-    /** Access token w treści odpowiedzi, refresh token w ciasteczku HttpOnly. */
     protected void sendTokens(HttpServletRequest request, HttpServletResponse response,
                               AuthenticatedUser user, IssuedToken refreshToken) throws IOException {
         IssuedToken accessToken = app.accessTokens().issue(user);
@@ -139,7 +131,6 @@ abstract class JsonServlet extends HttpServlet {
         throw ApiException.notFound();
     }
 
-    /** Gdy część odpowiedzi już poszła do klienta, nie da się podmienić jej na błąd. */
     private void sendErrorOrRethrow(HttpServletRequest request, HttpServletResponse response,
                                     int status, RuntimeException ex) throws IOException {
         if (response.isCommitted()) {
