@@ -6,6 +6,7 @@ import pk.wieik.ti.repository.RepairCommentRepository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.List;
 
 import static pk.wieik.ti.repository.jdbc.SqlTypes.*;
@@ -19,7 +20,16 @@ final class JdbcRepairCommentRepository extends JdbcRepository<RepairComment>
 
     @Override
     public List<RepairComment> findByRepairId(long repairId) {
-        return findWhere("repair_id = ? ORDER BY created_at, id", repairId);
+        return findWhere("repair_id = ? ORDER BY created_at DESC, id DESC", repairId);
+    }
+
+    @Override
+    public List<RepairComment> findByRepairIds(Collection<Long> repairIds) {
+        if (repairIds.isEmpty()) {
+            return List.of();
+        }
+        return findWhere("repair_id IN (" + Jdbc.placeholders(repairIds.size()) + ") ORDER BY created_at DESC, id DESC",
+                repairIds.toArray());
     }
 
     @Override
