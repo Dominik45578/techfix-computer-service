@@ -2,16 +2,22 @@ package pk.wieik.ti.service;
 
 import pk.wieik.ti.model.RepairStatus;
 
-public class InvalidStatusTransitionException extends RuntimeException {
+/** Komunikat dla klienta API buduje warstwa HTTP, bo zna nazwy statusów używane na froncie. */
+public class InvalidStatusTransitionException extends RepairConflictException {
+    private final RepairStatus from;
+    private final RepairStatus to;
 
     public InvalidStatusTransitionException(RepairStatus from, RepairStatus to) {
-        super(describe(from, to));
+        super("Niedozwolone przejście statusu z " + from + " na " + to);
+        this.from = from;
+        this.to = to;
     }
 
-    private static String describe(RepairStatus from, RepairStatus to) {
-        if (from.isFinal()) {
-            return "Zlecenie ma status " + from + " i nie można go już zmienić";
-        }
-        return "Nie można zmienić statusu z " + from + " na " + to + ". Dozwolone: " + from.allowedTransitions();
+    public RepairStatus from() {
+        return from;
+    }
+
+    public RepairStatus to() {
+        return to;
     }
 }
