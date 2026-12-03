@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 
 final class UserValidation {
     static final int MAX_EMAIL_LENGTH = 254;
-    static final int MIN_PASSWORD_LENGTH = 12;
+    static final int MIN_PASSWORD_LENGTH = 10;
     static final int MAX_PASSWORD_LENGTH = 128;
     static final int MAX_NAME_LENGTH = 100;
 

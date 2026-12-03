@@ -45,7 +45,7 @@ public class AuthService {
     }
 
     public boolean createFirstAdmin(String email, String password) {
-        if (users.count() > 0) {
+        if (users.existsByEmail(normalizeEmail(email))) {
             return false;
         }
         register(new RegistrationRequest(email, password, "Administrator", "Systemu", null, null),

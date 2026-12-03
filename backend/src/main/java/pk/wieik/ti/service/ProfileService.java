@@ -32,7 +32,7 @@ public class ProfileService {
                 normalizeName(firstName, "Imię"),
                 normalizeName(lastName, "Nazwisko"),
                 normalizePhone(phoneNumber),
-                validateDateOfBirth(dateOfBirth));
+                dateOfBirth == null ? current.dateOfBirth() : validateDateOfBirth(dateOfBirth));
         try {
             if (!users.update(updated)) {
                 throw new UserNotFoundException();

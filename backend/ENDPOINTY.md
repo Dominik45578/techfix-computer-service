@@ -101,30 +101,30 @@ Dane usługi to pola z formularza: `name`, `category`, `description`, `price`, `
 
 ## Konto i sesja
 
-### POST /api/auth/login (DOPASOWAĆ)
+### POST /api/auth/login (GOTOWE)
 
 Publiczny.
 
 ```json
-{ "email": "jan@example.com", "password": "haslo-min-12-znakow" }
+{ "email": "jan@example.com", "password": "haslo12345" }
 ```
 
 Odpowiedź 200:
 
 ```json
-{ "accessToken": "eyJ...", "tokenType": "Bearer", "expiresIn": 900 }
+{ "accessToken": "eyJ...", "tokenType": "Bearer", "expiresIn": 900, "role": "admin" }
 ```
 
-Do tego backend ustawia ciasteczko `refresh_token`. W odpowiedzi nie ma danych użytkownika, więc zaraz po logowaniu wywołaj `GET /api/me`. Zły e-mail lub hasło daje 401 z komunikatem "Nieprawidłowy e-mail lub hasło".
+Do tego backend ustawia ciasteczko `refresh_token`. `role` (`user` albo `admin`) wystarcza do wyboru widoków. Pełne dane użytkownika daje `GET /api/me`, potrzebne tylko w profilu. Zły e-mail lub hasło daje 401 z komunikatem "Nieprawidłowy e-mail lub hasło".
 
-### POST /api/auth/register (DOPASOWAĆ)
+### POST /api/auth/register (GOTOWE)
 
 Publiczny.
 
 ```json
 {
   "email": "jan@example.com",
-  "password": "haslo-min-12-znakow",
+  "password": "haslo12345",
   "firstName": "Jan",
   "lastName": "Kowalski",
   "phone": "123456789",
@@ -132,7 +132,7 @@ Publiczny.
 }
 ```
 
-Wymagane: `email`, `password`, `firstName`, `lastName`. Opcjonalne: `phone`, `dateOfBirth`. Nie wysyłaj `confirmPassword`, porównanie haseł robi front. Backend go nie sprawdza i nie wiadomo, czy odrzuci nieznane pole.
+Wymagane: `email`, `password`, `firstName`, `lastName`. Opcjonalne: `phone`, `dateOfBirth`. Pole `confirmPassword` z formularza można wysłać, backend je pomija (porównanie haseł robi front).
 
 Odpowiedź 201: `{ "id": 5, "email": "jan@example.com", "fullName": "Jan Kowalski", "role": "user" }`. Tokenów nie ma, po rejestracji trzeba wywołać login. E-mail zajęty daje 409.
 
@@ -173,26 +173,24 @@ Wymaga tokenu. Zapisuje całe dane profilu (nie część).
 { "firstName": "Jan", "lastName": "Kowalski", "email": "jan@example.com", "phone": "123456789", "dateOfBirth": "2000-05-17" }
 ```
 
-Wymagane: `firstName`, `lastName`, `email`. Brakujące `phone` albo `dateOfBirth` kasuje wartość (ustawia `null`), więc wysyłaj je zawsze, gdy użytkownik je ma. Odpowiedź 200: zaktualizowany profil w kształcie z `GET /api/me`. E-mail zajęty daje 409.
+Wymagane: `firstName`, `lastName`, `email`. Pusty albo brakujący `phone` kasuje telefon. Brakujące `dateOfBirth` zostawia zapisaną datę bez zmian. Odpowiedź 200: zaktualizowany profil w kształcie z `GET /api/me`. E-mail zajęty daje 409.
 
-### PUT /api/me/password (DOPASOWAĆ)
+### PUT /api/me/password (GOTOWE)
 
 Wymaga tokenu.
 
 ```json
-{ "currentPassword": "stare", "newPassword": "nowe-min-12-znakow", "confirmNewPassword": "nowe-min-12-znakow" }
+{ "currentPassword": "stare", "newPassword": "nowe-haslo1", "confirmPassword": "nowe-haslo1" }
 ```
 
-Formularz we froncie ma pole `confirmPassword`, a backend czeka na `confirmNewPassword`. Do zmiany po jednej ze stron.
-
-Odpowiedź 200: nowe tokeny jak przy logowaniu. Wszystkie inne sesje są wylogowane, więc front musi podmienić `accessToken`. Złe obecne hasło, takie samo nowe hasło albo niezgodne potwierdzenie daje 400.
+Odpowiedź 200: nowe tokeny i rola jak przy logowaniu. Wszystkie inne sesje są wylogowane, więc front musi podmienić `accessToken`. Złe obecne hasło, takie samo nowe hasło albo niezgodne potwierdzenie daje 400.
 
 ### Reguły walidacji danych konta
 
 | Pole | Reguła |
 |---|---|
 | email | 1 do 254 znaków, format `a@b.c`, zapisywany małymi literami |
-| password | 12 do 128 znaków, nie same spacje |
+| password | 10 do 128 znaków, nie same spacje |
 | firstName, lastName | niepuste, do 100 znaków |
 | phone | opcjonalny, 6 do 20 znaków: cyfry, spacje, nawiasy, myślnik, `+` na początku |
 | dateOfBirth | opcjonalna, `RRRR-MM-DD`, nie z przyszłości |
@@ -261,9 +259,7 @@ Szczegóły zgłoszenia to kształt zgłoszenia plus lista komentarzy:
 
 ## Do uzgodnienia z frontem
 
-1. Nazwa pola potwierdzenia hasła: `confirmPassword` czy `confirmNewPassword`.
-2. Statusy zgłoszeń: zostają wielkie litery z backendu czy mapowanie na `pending`, `accepted`, `in_progress`, `completed`.
-3. Kształt zgłoszenia: które pola z `ticket.json` backend ma dodać (usługa, zakres, klient, technik, koszt).
-4. Tworzenie zgłoszenia: front wysyła `serviceId` i zakres, backend ma je przyjąć zamiast `deviceCategoryId`.
-5. Przypisanie technika przy przyjęciu zgłoszenia i filtry "dostępne", "moje", "historia".
-6. Dane użytkownika po logowaniu: osobne wywołanie `GET /api/me` (obecnie) czy rozszerzenie odpowiedzi logowania.
+1. Statusy zgłoszeń: zostają wielkie litery z backendu czy mapowanie na `pending`, `accepted`, `in_progress`, `completed`.
+2. Kształt zgłoszenia: które pola z `ticket.json` backend ma dodać (usługa, zakres, klient, technik, koszt).
+3. Tworzenie zgłoszenia: front wysyła `serviceId` i zakres, backend ma je przyjąć zamiast `deviceCategoryId`.
+4. Przypisanie technika przy przyjęciu zgłoszenia i filtry "dostępne", "moje", "historia".

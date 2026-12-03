@@ -88,7 +88,7 @@ abstract class JsonServlet extends HttpServlet {
         IssuedToken accessToken = app.accessTokens().issue(user);
         RefreshTokenCookie.write(request, response, refreshToken);
         response.setHeader("Cache-Control", "no-store");
-        sendJson(response, HttpServletResponse.SC_OK, TokenResponse.bearer(accessToken));
+        sendJson(response, HttpServletResponse.SC_OK, TokenResponse.bearer(accessToken, user.role()));
     }
 
     protected static String endpoint(HttpServletRequest request) {
