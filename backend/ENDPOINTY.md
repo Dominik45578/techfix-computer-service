@@ -12,7 +12,7 @@ Przy każdej grupie jest znacznik:
 
 - Wszystko pod `/api`. Ciała żądań i odpowiedzi to JSON (`Content-Type: application/json`).
 - Dostęp: `/api/admin/**` tylko rola `admin`, `/api/me/**` każdy zalogowany, reszta publiczna.
-- Token: po logowaniu dostajesz `accessToken` (ważny 15 minut). Wysyłaj go w nagłówku `Authorization: Bearer <accessToken>`.
+- Token: po logowaniu dostajesz `accessToken` (ważny 3 minuty). Wysyłaj go w nagłówku `Authorization: Bearer <accessToken>`.
 - Refresh token siedzi w ciasteczku `refresh_token` (HttpOnly, SameSite=Strict, ścieżka `/api/auth`). Front nie widzi go w JS. Żądania do `/api/auth/*` muszą iść z `credentials: "include"`.
 - Roli nie czytaj z JWT, tylko z `GET /api/me`. Rola w JSON to `user` albo `admin`.
 - Daty: `LocalDate` jako `"2000-05-17"`, data z godziną jako `"2026-11-24T10:15:30"` (czas UTC, bez znaku strefy).
@@ -112,7 +112,7 @@ Publiczny.
 Odpowiedź 200:
 
 ```json
-{ "accessToken": "eyJ...", "tokenType": "Bearer", "expiresIn": 900, "role": "admin" }
+{ "accessToken": "eyJ...", "tokenType": "Bearer", "expiresIn": 180, "role": "admin" }
 ```
 
 Do tego backend ustawia ciasteczko `refresh_token`. `role` (`user` albo `admin`) wystarcza do wyboru widoków. Pełne dane użytkownika daje `GET /api/me`, potrzebne tylko w profilu. Zły e-mail lub hasło daje 401 z komunikatem "Nieprawidłowy e-mail lub hasło".

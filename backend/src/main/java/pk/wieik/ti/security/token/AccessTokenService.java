@@ -14,7 +14,7 @@ import java.util.Set;
 
 public final class AccessTokenService implements AccessTokenVerifier {
     private static final JOSEObjectType TYPE = new JOSEObjectType("at+jwt");
-    private static final Duration LIFETIME = Duration.ofMinutes(15);
+    private static final Duration LIFETIME = Duration.ofMinutes(3);
     private static final String EMAIL = "email";
     private static final String NAME = "name";
     private static final String ROLE = "role";
