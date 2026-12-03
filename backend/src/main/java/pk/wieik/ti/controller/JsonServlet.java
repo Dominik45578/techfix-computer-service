@@ -5,11 +5,14 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import pk.wieik.ti.config.AppContext;
+import pk.wieik.ti.controller.dto.ApiNames;
 import pk.wieik.ti.controller.dto.TokenResponse;
 import pk.wieik.ti.security.token.IssuedToken;
 import pk.wieik.ti.service.AuthenticatedUser;
 import pk.wieik.ti.service.EmailAlreadyRegisteredException;
 import pk.wieik.ti.service.InvalidStatusTransitionException;
+import pk.wieik.ti.service.RepairAccessDeniedException;
+import pk.wieik.ti.service.RepairConflictException;
 import pk.wieik.ti.service.ResourceNotFoundException;
 import tools.jackson.core.JacksonException;
 
@@ -41,7 +44,12 @@ abstract class JsonServlet extends HttpServlet {
         } catch (EmailAlreadyRegisteredException ex) {
             sendErrorOrRethrow(request, response, HttpServletResponse.SC_CONFLICT, ex);
         } catch (InvalidStatusTransitionException ex) {
+            sendErrorOrRethrow(request, response, HttpServletResponse.SC_CONFLICT,
+                    ApiNames.transitionError(ex.from(), ex.to()), ex);
+        } catch (RepairConflictException ex) {
             sendErrorOrRethrow(request, response, HttpServletResponse.SC_CONFLICT, ex);
+        } catch (RepairAccessDeniedException ex) {
+            sendErrorOrRethrow(request, response, HttpServletResponse.SC_FORBIDDEN, ex);
         } catch (ResourceNotFoundException ex) {
             sendErrorOrRethrow(request, response, HttpServletResponse.SC_NOT_FOUND, ex);
         } catch (IllegalArgumentException ex) {
@@ -138,10 +146,15 @@ abstract class JsonServlet extends HttpServlet {
 
     private void sendErrorOrRethrow(HttpServletRequest request, HttpServletResponse response,
                                     int status, RuntimeException ex) throws IOException {
+        sendErrorOrRethrow(request, response, status, ex.getMessage(), ex);
+    }
+
+    private void sendErrorOrRethrow(HttpServletRequest request, HttpServletResponse response,
+                                    int status, String message, RuntimeException ex) throws IOException {
         if (response.isCommitted()) {
             throw ex;
         }
         response.resetBuffer();
-        sendError(response, status, ex.getMessage(), request.getRequestURI());
+        sendError(response, status, message, request.getRequestURI());
     }
 }

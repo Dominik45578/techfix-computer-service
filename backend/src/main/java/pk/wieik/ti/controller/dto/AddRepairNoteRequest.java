@@ -1,10 +1,7 @@
 package pk.wieik.ti.controller.dto;
 
-import pk.wieik.ti.model.RepairCommentKind;
-
-public record AddRepairCommentRequest(RepairCommentKind kind, String content) {
-    public AddRepairCommentRequest {
-        RequestValidator.notNull(kind, "kind");
+public record AddRepairNoteRequest(String content) {
+    public AddRepairNoteRequest {
         RequestValidator.notBlank(content, "content");
     }
 }

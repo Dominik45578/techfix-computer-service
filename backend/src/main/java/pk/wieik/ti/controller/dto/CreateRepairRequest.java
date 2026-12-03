@@ -1,9 +1,17 @@
 package pk.wieik.ti.controller.dto;
 
-public record CreateRepairRequest(Long deviceCategoryId, String deviceName, String problemDescription) {
+import pk.wieik.ti.service.RepairSubmissionRequest;
+
+/** Pola jak w formularzu {@code ServiceOrderForm.jsx}: {@code issueType} to wybrany zakres usługi. */
+public record CreateRepairRequest(Long serviceId, String issueType, String device, String description) {
     public CreateRepairRequest {
-        RequestValidator.notNull(deviceCategoryId, "deviceCategoryId");
-        RequestValidator.notBlank(deviceName, "deviceName");
-        RequestValidator.notBlank(problemDescription, "problemDescription");
+        RequestValidator.notNull(serviceId, "serviceId");
+        RequestValidator.notBlank(issueType, "issueType");
+        RequestValidator.notBlank(device, "device");
+        RequestValidator.notBlank(description, "description");
+    }
+
+    public RepairSubmissionRequest toSubmissionRequest() {
+        return new RepairSubmissionRequest(serviceId, issueType, device, description);
     }
 }
