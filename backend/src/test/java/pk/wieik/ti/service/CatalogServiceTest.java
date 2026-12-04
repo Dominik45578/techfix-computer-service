@@ -7,7 +7,6 @@ import pk.wieik.ti.TestDatabase;
 import pk.wieik.ti.model.CatalogItem;
 import pk.wieik.ti.repository.jdbc.JdbcRepositories;
 
-import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -23,7 +22,9 @@ class CatalogServiceTest {
     @BeforeEach
     void setUp() {
         repositories = TestDatabase.create(directory);
-        catalog = new CatalogService(repositories.catalog(), repositories.deviceCategories());
+        catalog = new CatalogService(repositories.catalog(), repositories.serviceKinds(),
+                repositories.deviceCategories(), new ImageStorage(directory.resolve("uploads")),
+                repositories.transactions());
     }
 
     @Test
@@ -35,7 +36,6 @@ class CatalogServiceTest {
         assertEquals("Naprawa komputerów stacjonarnych", first.name());
         assertEquals("Naprawa", first.category());
         assertEquals("od 100 zł", first.price());
-        assertEquals(0, new BigDecimal("100").compareTo(first.basePrice()));
         assertEquals("1–3 dni", first.duration());
         assertEquals("1 rok", first.warranty());
         assertEquals("/images/services/img1.png", first.image());
@@ -49,18 +49,19 @@ class CatalogServiceTest {
 
     @Test
     void filteringByCategoryIgnoresCase() {
-        assertEquals(4, catalog.findByCategory("naprawa").size());
-        assertTrue(catalog.findByCategory("Nie ma takiej").isEmpty());
+        assertEquals(4, catalog.findActiveByCategory("naprawa").size());
+        assertTrue(catalog.findActiveByCategory("Nie ma takiej").isEmpty());
     }
 
     @Test
     void withdrawnServiceDisappearsFromOfferButStaysResolvableForOldRepairs() {
-        long id = catalog.findAll().get(0).id();
-        repositories.serviceOffers().setActive(id, false);
+        CatalogItem first = catalog.findAll().get(0);
+        repositories.catalog().update(new CatalogItem(first.id(), first.name(), first.category(),
+                first.description(), first.image(), first.price(), first.duration(), first.warranty(),
+                first.scope(), false));
 
-        assertTrue(catalog.findById(id).isEmpty());
-        assertFalse(catalog.findAll().stream().anyMatch(item -> item.id() == id));
-        assertEquals(1, repositories.catalog().findAllByIds(List.of(id)).size());
+        assertFalse(catalog.findActive().stream().anyMatch(item -> item.id() == first.id()));
+        assertEquals(1, repositories.catalog().findAllByIds(List.of(first.id())).size());
     }
 
     @Test
