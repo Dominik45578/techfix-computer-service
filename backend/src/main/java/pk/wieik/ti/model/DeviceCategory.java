@@ -1,7 +1,6 @@
 package pk.wieik.ti.model;
 
 
-/** Tabela {@code device_categories}. */
 public record DeviceCategory(long id, String deviceName, String description) {
 
     public DeviceCategory {

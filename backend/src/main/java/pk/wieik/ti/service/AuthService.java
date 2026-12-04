@@ -45,7 +45,7 @@ public class AuthService {
     }
 
     public boolean createFirstAdmin(String email, String password) {
-        if (users.count() > 0) {
+        if (users.existsByEmail(normalizeEmail(email))) {
             return false;
         }
         register(new RegistrationRequest(email, password, "Administrator", "Systemu", null, null),
@@ -53,10 +53,6 @@ public class AuthService {
         return true;
     }
 
-    /**
-     * @throws UserNotFoundException    gdy konto zostało usunięte
-     * @throws IllegalArgumentException gdy obecne hasło się nie zgadza albo nowe nie spełnia reguł
-     */
     public AuthenticatedUser changePassword(long userId, String currentPassword, String newPassword) {
         User user = users.findById(userId).orElseThrow(UserNotFoundException::new);
         if (!PasswordUtil.verifyPassword(currentPassword, user.passwordHash())) {
@@ -71,8 +67,6 @@ public class AuthService {
         }
         return AuthenticatedUser.from(user);
     }
-
-    // TODO: reset hasła (requestPasswordReset / resetPassword) - wymaga wysyłki maili i tabeli tokenów resetu.
 
     private User register(RegistrationRequest request, UserRole role) {
         String email = normalizeEmail(request.email());

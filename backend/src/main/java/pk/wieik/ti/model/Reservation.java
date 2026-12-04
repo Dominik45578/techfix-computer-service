@@ -4,7 +4,6 @@ package pk.wieik.ti.model;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
-/** Tabela {@code reservations}: termin realizacji jednego zakupu. */
 public record Reservation(long id, long purchaseId, Long assignedStaffId, ReservationStatus status,
                           LocalDateTime plannedAt, String notes,
                           LocalDateTime createdAt, LocalDateTime updatedAt) {
@@ -20,7 +19,6 @@ public record Reservation(long id, long purchaseId, Long assignedStaffId, Reserv
         Checks.notNull(updatedAt, "updatedAt");
     }
 
-    /** Nowa rezerwacja bez przypisanego pracownika (id = 0). */
     public static Reservation of(long purchaseId, LocalDateTime plannedAt, String notes) {
         LocalDateTime now = now();
         return new Reservation(0, purchaseId, null, ReservationStatus.PENDING,

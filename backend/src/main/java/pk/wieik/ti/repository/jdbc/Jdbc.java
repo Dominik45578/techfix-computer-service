@@ -14,13 +14,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-/**
- * Cienka nakładka na JDBC: pobiera połączenie z puli, binduje parametry, mapuje wiersze
- * i tłumaczy {@link SQLException} na {@link DataAccessException}.
- * <p>
- * Wewnątrz {@link #inTransaction} wszystkie zapytania z bieżącego wątku idą
- * tym samym połączeniem (trzymanym w {@link ThreadLocal}).
- */
 final class Jdbc implements TransactionRunner {
     private final DataSource dataSource;
     private final ThreadLocal<Connection> currentTransaction = new ThreadLocal<>();
@@ -29,7 +22,6 @@ final class Jdbc implements TransactionRunner {
         this.dataSource = dataSource;
     }
 
-    /** {@code "?, ?, ?"} dla klauzuli {@code IN (...)}. */
     static String placeholders(int count) {
         return String.join(", ", java.util.Collections.nCopies(count, "?"));
     }
@@ -58,12 +50,10 @@ final class Jdbc implements TransactionRunner {
         return queryOne(sql, rs -> rs.getLong(1), params).orElse(0L);
     }
 
-    /** @return liczba zmienionych wierszy */
     public int update(String sql, Object... params) {
         return execute(sql, Statement.NO_GENERATED_KEYS, params, PreparedStatement::executeUpdate);
     }
 
-    /** @return id nadane przez bazę */
     public long insert(String sql, Object... params) {
         return execute(sql, Statement.RETURN_GENERATED_KEYS, params, ps -> {
             ps.executeUpdate();

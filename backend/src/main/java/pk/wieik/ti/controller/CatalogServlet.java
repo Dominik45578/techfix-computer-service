@@ -4,6 +4,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import pk.wieik.ti.controller.dto.DeviceCategoryResponse;
+import pk.wieik.ti.controller.dto.ServiceResponse;
 import pk.wieik.ti.model.CatalogItem;
 
 import java.io.IOException;
@@ -31,7 +32,8 @@ public class CatalogServlet extends JsonServlet {
         List<String> path = pathSegments(request);
         switch (path.size()) {
             case 0 -> list(request, response);
-            case 1 -> get(response, pathId(path.get(0)));
+            case 1 -> sendJson(response, HttpServletResponse.SC_OK,
+                    ServiceResponse.from(app().catalog().get(pathId(path.get(0)))));
             default -> throw ApiException.notFound();
         }
     }
@@ -39,13 +41,8 @@ public class CatalogServlet extends JsonServlet {
     private void list(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String category = request.getParameter("category");
         List<CatalogItem> items = category == null || category.isBlank()
-                ? app().catalog().findAll()
-                : app().catalog().findByCategory(category);
-        sendJson(response, HttpServletResponse.SC_OK, items);
-    }
-
-    private void get(HttpServletResponse response, long id) throws IOException {
-        CatalogItem item = app().catalog().findById(id).orElseThrow(ApiException::notFound);
-        sendJson(response, HttpServletResponse.SC_OK, item);
+                ? app().catalog().findActive()
+                : app().catalog().findActiveByCategory(category);
+        sendJson(response, HttpServletResponse.SC_OK, ServiceResponse.fromAll(items));
     }
 }

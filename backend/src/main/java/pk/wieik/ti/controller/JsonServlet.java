@@ -14,13 +14,11 @@ import pk.wieik.ti.service.ResourceNotFoundException;
 import tools.jackson.core.JacksonException;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
-/**
- * Baza wszystkich kontrolerów REST.
- */
 abstract class JsonServlet extends HttpServlet {
     private AppContext app;
 
@@ -63,13 +61,13 @@ abstract class JsonServlet extends HttpServlet {
         sendJson(response, status, ApiError.of(status, message, path));
     }
 
-    /**
-     * Czyta treść żądania jako {@code type}. Niepoprawny JSON albo zła struktura daje 400.
-     * Jeśli konstruktor rekordu odrzuci dane (np. {@code Checks.notBlank}), klient dostaje jego komunikat.
-     */
     protected <T> T readJson(HttpServletRequest request, Class<T> type) throws IOException {
+        return readJson(request.getInputStream(), type);
+    }
+
+    protected <T> T readJson(InputStream body, Class<T> type) {
         try {
-            return app.json().readValue(request.getInputStream(), type);
+            return app.json().readValue(body, type);
         } catch (JacksonException ex) {
             if (ex.getCause() instanceof IllegalArgumentException invalid) {
                 throw ApiException.badRequest(invalid.getMessage());
@@ -85,13 +83,12 @@ abstract class JsonServlet extends HttpServlet {
         throw new ApiException(HttpServletResponse.SC_UNAUTHORIZED, "Wymagane uwierzytelnienie");
     }
 
-    /** Access token w treści odpowiedzi, refresh token w ciasteczku HttpOnly. */
     protected void sendTokens(HttpServletRequest request, HttpServletResponse response,
                               AuthenticatedUser user, IssuedToken refreshToken) throws IOException {
         IssuedToken accessToken = app.accessTokens().issue(user);
         RefreshTokenCookie.write(request, response, refreshToken);
         response.setHeader("Cache-Control", "no-store");
-        sendJson(response, HttpServletResponse.SC_OK, TokenResponse.bearer(accessToken));
+        sendJson(response, HttpServletResponse.SC_OK, TokenResponse.bearer(accessToken, user.role()));
     }
 
     protected static String endpoint(HttpServletRequest request) {
@@ -139,7 +136,6 @@ abstract class JsonServlet extends HttpServlet {
         throw ApiException.notFound();
     }
 
-    /** Gdy część odpowiedzi już poszła do klienta, nie da się podmienić jej na błąd. */
     private void sendErrorOrRethrow(HttpServletRequest request, HttpServletResponse response,
                                     int status, RuntimeException ex) throws IOException {
         if (response.isCommitted()) {

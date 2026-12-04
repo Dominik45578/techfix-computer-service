@@ -8,17 +8,11 @@ import pk.wieik.ti.repository.RepairCommentRepository;
 import pk.wieik.ti.repository.RepairRepository;
 import pk.wieik.ti.repository.ReservationRepository;
 import pk.wieik.ti.repository.ServiceKindRepository;
-import pk.wieik.ti.repository.ServiceOfferRepository;
 import pk.wieik.ti.repository.TransactionRunner;
 import pk.wieik.ti.repository.UserRepository;
 
 import javax.sql.DataSource;
 
-/**
- * Jedyna publiczna klasa pakietu {@code repository.jdbc}: tworzy implementacje JDBC
- * i oddaje je jako interfejsy z {@code repository}. Reszta pakietu jest package-private,
- * więc poza nim nie da się sięgnąć po {@code Jdbc} ani {@code Jdbc*Repository}.
- */
 public final class JdbcRepositories {
     private final Jdbc jdbc;
 
@@ -26,7 +20,6 @@ public final class JdbcRepositories {
     private final RefreshTokenRepository refreshTokens;
     private final DeviceCategoryRepository deviceCategories;
     private final ServiceKindRepository serviceKinds;
-    private final ServiceOfferRepository serviceOffers;
     private final PurchaseRepository purchases;
     private final ReservationRepository reservations;
     private final RepairRepository repairs;
@@ -39,7 +32,6 @@ public final class JdbcRepositories {
         this.refreshTokens = new JdbcRefreshTokenRepository(jdbc);
         this.deviceCategories = new JdbcDeviceCategoryRepository(jdbc);
         this.serviceKinds = new JdbcServiceKindRepository(jdbc);
-        this.serviceOffers = new JdbcServiceOfferRepository(jdbc);
         this.purchases = new JdbcPurchaseRepository(jdbc);
         this.reservations = new JdbcReservationRepository(jdbc);
         this.repairs = new JdbcRepairRepository(jdbc);
@@ -65,10 +57,6 @@ public final class JdbcRepositories {
 
     public ServiceKindRepository serviceKinds() {
         return serviceKinds;
-    }
-
-    public ServiceOfferRepository serviceOffers() {
-        return serviceOffers;
     }
 
     public PurchaseRepository purchases() {

@@ -2,10 +2,6 @@ package pk.wieik.ti.repository;
 
 import java.util.function.Supplier;
 
-/**
- * Port transakcji: wszystkie wywołania repozytoriów wewnątrz {@code work}
- * idą jednym połączeniem i są zatwierdzane albo wycofywane razem.
- */
 public interface TransactionRunner {
 
     /** Zatwierdza po poprawnym zakończeniu, wycofuje przy każdym wyjątku. Zagnieżdżenie dołącza do bieżącej. */

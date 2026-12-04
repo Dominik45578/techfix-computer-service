@@ -37,7 +37,6 @@ final class JdbcPurchaseRepository extends JdbcRepository<Purchase> implements P
         return purchase.withId(id);
     }
 
-    /** Zmienia kwotę i status płatności; klient, usługa i data zakupu są niezmienne. */
     @Override
     public boolean update(Purchase purchase) {
         return jdbc.update("UPDATE purchases SET total_value = ?, payment_status = ? WHERE id = ?",

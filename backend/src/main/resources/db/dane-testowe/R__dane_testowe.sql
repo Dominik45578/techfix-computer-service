@@ -36,11 +36,11 @@ WHERE NOT EXISTS (SELECT 1 FROM service_kind WHERE kind_name = 'Modernizacja');
 -- wcześniejsze przykładowe usługi zastępuje katalog poniżej
 UPDATE services SET is_active = 0 WHERE service_name IN ('Wymiana matrycy', 'Czyszczenie układu chłodzenia', 'Wymiana baterii', 'Pełna diagnostyka PC');
 
-INSERT INTO services (device_categorie_id, service_name, service_kind_id, description, base_cost,
-                      estimated_duration_minutes, is_active, image_url, warranty, duration_label)
-SELECT c.id, 'Naprawa komputerów stacjonarnych', k.id, 'Diagnostyka, naprawa oraz modernizacja laptopów i notebooków większości popularnych marek. Przywracamy sprawność urządzenia szybko i bezpiecznie.', 100.00, 1440, 1, '/images/services/img1.png', '1 rok', '1–3 dni'
-FROM device_categories c, service_kind k
-WHERE c.device_name = 'Komputer stacjonarny' AND k.kind_name = 'Naprawa'
+INSERT INTO services (service_name, service_kind_id, description, price_label, duration_label,
+                      warranty, image_url, is_active)
+SELECT 'Naprawa komputerów stacjonarnych', k.id, 'Diagnostyka, naprawa oraz modernizacja laptopów i notebooków większości popularnych marek. Przywracamy sprawność urządzenia szybko i bezpiecznie.', 'od 100 zł', '1–3 dni', '1 rok', '/images/services/img1.png', 1
+FROM service_kind k
+WHERE k.kind_name = 'Naprawa'
   AND NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Naprawa komputerów stacjonarnych');
 
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
@@ -55,11 +55,11 @@ SELECT id, 3, 'Czyszczenie i konserwacja sprzętu' FROM services WHERE service_n
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
 SELECT id, 4, 'Modernizacja i rozbudowa komputera' FROM services WHERE service_name = 'Naprawa komputerów stacjonarnych';
 
-INSERT INTO services (device_categorie_id, service_name, service_kind_id, description, base_cost,
-                      estimated_duration_minutes, is_active, image_url, warranty, duration_label)
-SELECT c.id, 'Naprawa laptopów i notebooków', k.id, 'Kompleksowy serwis laptopów.', 100.00, 1440, 1, '/images/services/img2.png', '1 rok', '1–3 dni'
-FROM device_categories c, service_kind k
-WHERE c.device_name = 'Laptop' AND k.kind_name = 'Naprawa'
+INSERT INTO services (service_name, service_kind_id, description, price_label, duration_label,
+                      warranty, image_url, is_active)
+SELECT 'Naprawa laptopów i notebooków', k.id, 'Kompleksowy serwis laptopów.', 'od 100 zł', '1–3 dni', '1 rok', '/images/services/img2.png', 1
+FROM service_kind k
+WHERE k.kind_name = 'Naprawa'
   AND NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Naprawa laptopów i notebooków');
 
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
@@ -74,11 +74,11 @@ SELECT id, 3, 'Czyszczenie i konserwacja sprzętu' FROM services WHERE service_n
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
 SELECT id, 4, 'Modernizacja i rozbudowa komputera' FROM services WHERE service_name = 'Naprawa laptopów i notebooków';
 
-INSERT INTO services (device_categorie_id, service_name, service_kind_id, description, base_cost,
-                      estimated_duration_minutes, is_active, image_url, warranty, duration_label)
-SELECT c.id, 'Usuwanie wirusów i malware', k.id, 'Ochrona i oczyszczanie systemu.', 80.00, 1440, 1, '/images/services/img3.png', 'Brak', '1–2 dni'
-FROM device_categories c, service_kind k
-WHERE c.device_name = 'Komputer stacjonarny' AND k.kind_name = 'Oprogramowanie'
+INSERT INTO services (service_name, service_kind_id, description, price_label, duration_label,
+                      warranty, image_url, is_active)
+SELECT 'Usuwanie wirusów i malware', k.id, 'Ochrona i oczyszczanie systemu.', 'od 80 zł', '1–2 dni', 'Brak', '/images/services/img3.png', 1
+FROM service_kind k
+WHERE k.kind_name = 'Oprogramowanie'
   AND NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Usuwanie wirusów i malware');
 
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
@@ -93,11 +93,11 @@ SELECT id, 3, 'Czyszczenie i konserwacja sprzętu' FROM services WHERE service_n
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
 SELECT id, 4, 'Modernizacja i rozbudowa komputera' FROM services WHERE service_name = 'Usuwanie wirusów i malware';
 
-INSERT INTO services (device_categorie_id, service_name, service_kind_id, description, base_cost,
-                      estimated_duration_minutes, is_active, image_url, warranty, duration_label)
-SELECT c.id, 'Modernizacja sprzętu komputerowego', k.id, 'Zwiększ wydajność swojego komputera.', 120.00, 1440, 1, '/images/services/img4.png', '1 rok', '1–3 dni'
-FROM device_categories c, service_kind k
-WHERE c.device_name = 'Komputer stacjonarny' AND k.kind_name = 'Modernizacja'
+INSERT INTO services (service_name, service_kind_id, description, price_label, duration_label,
+                      warranty, image_url, is_active)
+SELECT 'Modernizacja sprzętu komputerowego', k.id, 'Zwiększ wydajność swojego komputera.', 'od 120 zł', '1–3 dni', '1 rok', '/images/services/img4.png', 1
+FROM service_kind k
+WHERE k.kind_name = 'Modernizacja'
   AND NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Modernizacja sprzętu komputerowego');
 
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
@@ -112,11 +112,11 @@ SELECT id, 3, 'Czyszczenie i konserwacja sprzętu' FROM services WHERE service_n
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
 SELECT id, 4, 'Modernizacja i rozbudowa komputera' FROM services WHERE service_name = 'Modernizacja sprzętu komputerowego';
 
-INSERT INTO services (device_categorie_id, service_name, service_kind_id, description, base_cost,
-                      estimated_duration_minutes, is_active, image_url, warranty, duration_label)
-SELECT c.id, 'Naprawa komputerów PC', k.id, 'Diagnostyka i naprawa komputerów PC.', 100.00, 1440, 1, '/images/services/img1.png', '1 rok', '1–3 dni'
-FROM device_categories c, service_kind k
-WHERE c.device_name = 'Komputer stacjonarny' AND k.kind_name = 'Naprawa'
+INSERT INTO services (service_name, service_kind_id, description, price_label, duration_label,
+                      warranty, image_url, is_active)
+SELECT 'Naprawa komputerów PC', k.id, 'Diagnostyka i naprawa komputerów PC.', 'od 100 zł', '1–3 dni', '1 rok', '/images/services/img1.png', 1
+FROM service_kind k
+WHERE k.kind_name = 'Naprawa'
   AND NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Naprawa komputerów PC');
 
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
@@ -131,11 +131,11 @@ SELECT id, 3, 'Czyszczenie i konserwacja sprzętu' FROM services WHERE service_n
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
 SELECT id, 4, 'Modernizacja i rozbudowa komputera' FROM services WHERE service_name = 'Naprawa komputerów PC';
 
-INSERT INTO services (device_categorie_id, service_name, service_kind_id, description, base_cost,
-                      estimated_duration_minutes, is_active, image_url, warranty, duration_label)
-SELECT c.id, 'Naprawa laptopów – serwis ekspresowy', k.id, 'Kompleksowy serwis laptopów.', 100.00, 1440, 1, '/images/services/img2.png', '1 rok', '1–3 dni'
-FROM device_categories c, service_kind k
-WHERE c.device_name = 'Laptop' AND k.kind_name = 'Naprawa'
+INSERT INTO services (service_name, service_kind_id, description, price_label, duration_label,
+                      warranty, image_url, is_active)
+SELECT 'Naprawa laptopów – serwis ekspresowy', k.id, 'Kompleksowy serwis laptopów.', 'od 100 zł', '1–3 dni', '1 rok', '/images/services/img2.png', 1
+FROM service_kind k
+WHERE k.kind_name = 'Naprawa'
   AND NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Naprawa laptopów – serwis ekspresowy');
 
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
@@ -150,11 +150,11 @@ SELECT id, 3, 'Czyszczenie i konserwacja sprzętu' FROM services WHERE service_n
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
 SELECT id, 4, 'Modernizacja i rozbudowa komputera' FROM services WHERE service_name = 'Naprawa laptopów – serwis ekspresowy';
 
-INSERT INTO services (device_categorie_id, service_name, service_kind_id, description, base_cost,
-                      estimated_duration_minutes, is_active, image_url, warranty, duration_label)
-SELECT c.id, 'Usuwanie wirusów – zdalnie i w serwisie', k.id, 'Ochrona i oczyszczanie systemu.', 80.00, 1440, 1, '/images/services/img3.png', 'Brak', '1–2 dni'
-FROM device_categories c, service_kind k
-WHERE c.device_name = 'Komputer stacjonarny' AND k.kind_name = 'Oprogramowanie'
+INSERT INTO services (service_name, service_kind_id, description, price_label, duration_label,
+                      warranty, image_url, is_active)
+SELECT 'Usuwanie wirusów – zdalnie i w serwisie', k.id, 'Ochrona i oczyszczanie systemu.', 'od 80 zł', '1–2 dni', 'Brak', '/images/services/img3.png', 1
+FROM service_kind k
+WHERE k.kind_name = 'Oprogramowanie'
   AND NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Usuwanie wirusów – zdalnie i w serwisie');
 
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
@@ -169,11 +169,11 @@ SELECT id, 3, 'Czyszczenie i konserwacja sprzętu' FROM services WHERE service_n
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)
 SELECT id, 4, 'Modernizacja i rozbudowa komputera' FROM services WHERE service_name = 'Usuwanie wirusów – zdalnie i w serwisie';
 
-INSERT INTO services (device_categorie_id, service_name, service_kind_id, description, base_cost,
-                      estimated_duration_minutes, is_active, image_url, warranty, duration_label)
-SELECT c.id, 'Modernizacja i wymiana podzespołów', k.id, 'Zwiększ wydajność swojego komputera.', 120.00, 1440, 1, '/images/services/img4.png', '1 rok', '1–3 dni'
-FROM device_categories c, service_kind k
-WHERE c.device_name = 'Komputer stacjonarny' AND k.kind_name = 'Modernizacja'
+INSERT INTO services (service_name, service_kind_id, description, price_label, duration_label,
+                      warranty, image_url, is_active)
+SELECT 'Modernizacja i wymiana podzespołów', k.id, 'Zwiększ wydajność swojego komputera.', 'od 120 zł', '1–3 dni', '1 rok', '/images/services/img4.png', 1
+FROM service_kind k
+WHERE k.kind_name = 'Modernizacja'
   AND NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Modernizacja i wymiana podzespołów');
 
 INSERT OR IGNORE INTO service_scope_items (service_id, position, label)

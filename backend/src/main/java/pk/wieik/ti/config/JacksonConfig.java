@@ -4,7 +4,6 @@ import tools.jackson.core.StreamWriteFeature;
 import tools.jackson.databind.cfg.DateTimeFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Jedna, wspólna konfiguracja JSON dla całego API. */
 final class JacksonConfig {
     private JacksonConfig() {}
 

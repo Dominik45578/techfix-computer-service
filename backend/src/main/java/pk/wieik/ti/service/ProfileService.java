@@ -8,7 +8,6 @@ import java.time.LocalDate;
 
 import static pk.wieik.ti.service.UserValidation.*;
 
-/** Dane profilu zalogowanego użytkownika. Rola i hasło zmieniają się gdzie indziej. */
 public class ProfileService {
     private final UserRepository users;
 
@@ -33,7 +32,7 @@ public class ProfileService {
                 normalizeName(firstName, "Imię"),
                 normalizeName(lastName, "Nazwisko"),
                 normalizePhone(phoneNumber),
-                validateDateOfBirth(dateOfBirth));
+                dateOfBirth == null ? current.dateOfBirth() : validateDateOfBirth(dateOfBirth));
         try {
             if (!users.update(updated)) {
                 throw new UserNotFoundException();

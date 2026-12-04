@@ -7,11 +7,6 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 
-/**
- * Globalna strona błędu (zarejestrowana w {@code web.xml}). Obsługuje to, czego nie złapał
- * {@link JsonServlet}: brak zasobu (404), złą metodę (405) i nieobsłużone wyjątki (500).
- * Zawsze zwraca {@link ApiError} z ogólnym komunikatem, bez szczegółów z kontenera.
- */
 @WebServlet("/error")
 public class ErrorServlet extends JsonServlet {
 

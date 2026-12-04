@@ -11,7 +11,6 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Collections;
 
-/** Start aplikacji: baza → repozytoria → serwisy → {@link AppContext}. */
 @WebListener
 public class AppListener implements ServletContextListener {
     private Database database;
@@ -25,7 +24,8 @@ public class AppListener implements ServletContextListener {
             System.out.println("SQLite: " + database.file());
 
             AppContext context = AppContext.create(new JdbcRepositories(database.dataSource()),
-                    JwtSecret.fromEnvironment(servletContext));
+                    JwtSecret.fromEnvironment(servletContext),
+                    database.file().getParent().resolve("uploads"));
             context.register(servletContext);
             createFirstAdminIfConfigured(context, servletContext);
 

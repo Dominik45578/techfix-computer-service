@@ -5,7 +5,6 @@ import pk.wieik.ti.repository.DeviceCategoryRepository;
 import pk.wieik.ti.repository.PurchaseRepository;
 import pk.wieik.ti.repository.ReservationRepository;
 import pk.wieik.ti.repository.ServiceKindRepository;
-import pk.wieik.ti.repository.ServiceOfferRepository;
 import pk.wieik.ti.repository.TransactionRunner;
 import pk.wieik.ti.repository.UserRepository;
 import pk.wieik.ti.repository.jdbc.JdbcRepositories;
@@ -14,46 +13,47 @@ import pk.wieik.ti.security.token.JwtCodec;
 import pk.wieik.ti.security.token.RefreshTokenService;
 import pk.wieik.ti.service.AuthService;
 import pk.wieik.ti.service.CatalogService;
+import pk.wieik.ti.service.ImageStorage;
 import pk.wieik.ti.service.ProfileService;
 import pk.wieik.ti.service.RepairService;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Zależności dostępne dla kontrolerów (odpowiednik kontenera beanów).
- * Składane raz w {@link AppListener}; servlety pobierają je przez {@link #from}.
- */
+import java.nio.file.Path;
+
 public record AppContext(JsonMapper json,
                          AuthService auth,
                          ProfileService profiles,
                          RepairService repairs,
                          CatalogService catalog,
+                         ImageStorage images,
                          AccessTokenService accessTokens,
                          RefreshTokenService refreshTokens,
                          TransactionRunner transactions,
                          UserRepository users,
                          DeviceCategoryRepository deviceCategories,
                          ServiceKindRepository serviceKinds,
-                         ServiceOfferRepository serviceOffers,
                          PurchaseRepository purchases,
                          ReservationRepository reservations) {
     private static final String ATTRIBUTE = AppContext.class.getName();
 
-    static AppContext create(JdbcRepositories repositories, byte[] jwtSecret) {
+    static AppContext create(JdbcRepositories repositories, byte[] jwtSecret, Path uploadsDirectory) {
         JwtCodec jwt = new JwtCodec(jwtSecret);
+        ImageStorage images = new ImageStorage(uploadsDirectory);
         return new AppContext(
                 JacksonConfig.jsonMapper(),
                 new AuthService(repositories.users()),
                 new ProfileService(repositories.users()),
                 new RepairService(repositories.repairs(), repositories.repairComments(),
                         repositories.deviceCategories(), repositories.transactions()),
-                new CatalogService(repositories.catalog(), repositories.deviceCategories()),
+                new CatalogService(repositories.catalog(), repositories.serviceKinds(),
+                        repositories.deviceCategories(), images, repositories.transactions()),
+                images,
                 new AccessTokenService(jwt),
                 new RefreshTokenService(repositories.refreshTokens(), repositories.transactions()),
                 repositories.transactions(),
                 repositories.users(),
                 repositories.deviceCategories(),
                 repositories.serviceKinds(),
-                repositories.serviceOffers(),
                 repositories.purchases(),
                 repositories.reservations());
     }

@@ -1,7 +1,6 @@
 package pk.wieik.ti.model;
 
 
-/** Tabela {@code service_kind}. */
 public record ServiceKind(long id, String kindName, String description) {
 
     public ServiceKind {

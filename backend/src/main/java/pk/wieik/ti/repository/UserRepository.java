@@ -9,7 +9,6 @@ import java.util.Optional;
 
 public interface UserRepository extends CrudRepository<User> {
 
-    /** Porównanie e-maila bez rozróżniania wielkości liter. */
     Optional<User> findByEmail(String email);
 
     boolean existsByEmail(String email);

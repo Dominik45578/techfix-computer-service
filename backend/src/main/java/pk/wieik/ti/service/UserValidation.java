@@ -5,10 +5,9 @@ import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Wspólne reguły dla danych konta: rejestracja, zmiana hasła i edycja profilu sprawdzają je tak samo. */
 final class UserValidation {
     static final int MAX_EMAIL_LENGTH = 254;
-    static final int MIN_PASSWORD_LENGTH = 12;
+    static final int MIN_PASSWORD_LENGTH = 10;
     static final int MAX_PASSWORD_LENGTH = 128;
     static final int MAX_NAME_LENGTH = 100;
 
@@ -51,7 +50,6 @@ final class UserValidation {
         return value;
     }
 
-    /** Telefon jest opcjonalny: puste pole zapisujemy jako NULL. */
     static String normalizePhone(String phoneNumber) {
         if (phoneNumber == null || phoneNumber.isBlank()) {
             return null;
