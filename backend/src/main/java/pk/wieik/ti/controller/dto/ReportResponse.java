@@ -9,11 +9,12 @@ import java.util.List;
 
 /**
  * Zgłoszenie w zakładce „Moje zgłoszenia” klienta. Pola jak w {@code Reports.jsx}, plus usługa, zakres,
- * data zakończenia i koszt. Bez danych kontaktowych i notatek wewnętrznych serwisu.
+ * data zakończenia, koszt i notatki serwisanta (z rozliczeniem) w kształcie jak w panelu technika.
  */
 public record ReportResponse(long id, String title, String service, String scope, String device,
                              String description, LocalDate createdAt, String status, String technician,
-                             LocalDate completedAt, BigDecimal totalCost) {
+                             LocalDate completedAt, List<TicketNoteResponse> technicianNotes,
+                             BigDecimal totalCost) {
 
     public static ReportResponse from(RepairView view) {
         Repair repair = view.repair();
@@ -29,6 +30,7 @@ public record ReportResponse(long id, String title, String service, String scope
                 ApiNames.status(repair.status()),
                 view.technician() == null ? null : view.technician().fullName(),
                 repair.completedAt() == null ? null : repair.completedAt().toLocalDate(),
+                view.notes().stream().map(TicketNoteResponse::from).toList(),
                 view.totalCost());
     }
 

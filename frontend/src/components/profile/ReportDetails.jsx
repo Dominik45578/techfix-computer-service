@@ -3,6 +3,7 @@ import {X, CalendarDays, UserRound, Laptop, ClipboardList, Package, Coins, Calen
 import Button from "../common/Button.jsx"
 import ReportInfo from "./ReportInfo.jsx";
 import ReportTimeline from "./ReportTimeline.jsx";
+import TicketNoteHistory from "../tickets/details/TicketNoteHistory.jsx";
 
 export default function ReportDetails({ report, onCancel, onClose }) {
     const [cancelling, setCancelling] = useState(false);
@@ -98,6 +99,10 @@ export default function ReportDetails({ report, onCancel, onClose }) {
                 <p className="report-description">
                     {report.description}
                 </p>
+            </div>
+
+            <div className="report-details-section">
+                <TicketNoteHistory notes={report.technicianNotes ?? []} />
             </div>
 
             {report.status === "pending" && (

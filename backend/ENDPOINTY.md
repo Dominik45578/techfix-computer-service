@@ -239,7 +239,7 @@ Nowe zgłoszenie to dokładnie obiekt `request` z `ServiceOrderForm.jsx`:
 
 `issueType` musi być jednym z `scope` usługi, usługa musi być aktywna. `device` do 100 znaków, `description` od 10 do 2000.
 
-Zgłoszenie klienta (pola z `Reports.jsx` plus usługa, zakres, zakończenie i koszt):
+Zgłoszenie klienta (pola z `Reports.jsx` plus usługa, zakres, zakończenie, notatki serwisanta i koszt):
 
 ```json
 {
@@ -253,9 +253,12 @@ Zgłoszenie klienta (pola z `Reports.jsx` plus usługa, zakres, zakończenie i k
   "status": "pending",
   "technician": null,
   "completedAt": null,
+  "technicianNotes": [],
   "totalCost": null
 }
 ```
+
+`technicianNotes` ma ten sam kształt co w zgłoszeniu technika (niżej): notatki od najnowszych, rozliczenie z pozycjami to notatka `type: "settlement"`.
 
 ### Dla technika (rola `admin`)
 
