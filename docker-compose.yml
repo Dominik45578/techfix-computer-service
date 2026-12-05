@@ -11,11 +11,17 @@ services:
     env_file:
       - path: .env
         required: false
+    environment:
+      # Domyślnie maile idą do Mailpita poniżej; SMTP_HOST/SMTP_PORT w .env to nadpisują.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
     volumes:
       # Baza: /usr/local/tomcat/data/serwis/serwis.db (sqlite-web czyta ją jako /data/serwis/serwis.db)
       - sqlite-data:/usr/local/tomcat/data
     networks:
       - backend-net
+      # Wyjście do internetu: wysyłka maili przez zewnętrzny SMTP (Mailtrap).
+      - default
     restart: unless-stopped
 
   frontend:
@@ -47,6 +53,19 @@ services:
       - sqlite-data:/data:ro
     ports:
       - "127.0.0.1:${SQLITE_WEB_PORT:-8091}:8080"
+    restart: unless-stopped
+
+  # Testowa skrzynka pocztowa: łapie wszystkie maile z backendu, nic nie wychodzi na zewnątrz.
+  # Podgląd w przeglądarce tylko z localhost. Port 1025 to SMTP dla Tomcata uruchomionego z IDE.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ti-mailpit
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+      - "127.0.0.1:1025:1025"
+    networks:
+      - backend-net
+      - default
     restart: unless-stopped
 
 networks:

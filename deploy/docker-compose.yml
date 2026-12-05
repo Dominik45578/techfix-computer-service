@@ -25,10 +25,19 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Ustaw ADMIN_PASSWORD w .env}
       DANE_TESTOWE: ${DANE_TESTOWE:-false}
       JWT_SECRET: ${JWT_SECRET:-}
+      # Powiadomienia e-mail. Puste SMTP_HOST = wysyłka wyłączona, zdarzenia czekają w bazie.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     volumes:
       - sqlite-data:/usr/local/tomcat/data
     networks:
       - backend-net
+      # Wyjście do internetu tylko po to, by połączyć się z serwerem SMTP (Mailtrap).
+      - egress
     restart: unless-stopped
     logging: *logging
 
@@ -64,6 +73,7 @@ networks:
   frontend-net:
   backend-net:
     internal: true
+  egress:
 
 volumes:
   sqlite-data:
