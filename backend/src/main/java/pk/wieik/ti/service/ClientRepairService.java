@@ -1,6 +1,7 @@
 package pk.wieik.ti.service;
 
 import pk.wieik.ti.model.CatalogItem;
+import pk.wieik.ti.model.EventType;
 import pk.wieik.ti.model.Repair;
 import pk.wieik.ti.model.RepairStatus;
 import pk.wieik.ti.repository.CatalogRepository;
@@ -15,13 +16,15 @@ public final class ClientRepairService {
     private final RepairRepository repairs;
     private final CatalogRepository catalog;
     private final RepairViews views;
+    private final EventEmitter events;
     private final TransactionRunner transactions;
 
     public ClientRepairService(RepairRepository repairs, CatalogRepository catalog, RepairViews views,
-                               TransactionRunner transactions) {
+                               EventEmitter events, TransactionRunner transactions) {
         this.repairs = repairs;
         this.catalog = catalog;
         this.views = views;
+        this.events = events;
         this.transactions = transactions;
     }
 
@@ -44,7 +47,11 @@ public final class ClientRepairService {
         Repair repair = Repair.of(userId, service.id(), scope,
                 text(request.deviceName(), "Urządzenie", MAX_DEVICE_NAME_LENGTH),
                 text(request.problemDescription(), "Opis problemu", MIN_DESCRIPTION_LENGTH, MAX_TEXT_LENGTH));
-        return views.of(repairs.insert(repair));
+        return transactions.inTransaction(() -> {
+            Repair saved = repairs.insert(repair);
+            events.emit(EventType.REPAIR_STATUS_CHANGED, saved);
+            return views.of(saved);
+        });
     }
 
     public RepairView cancel(long userId, long repairId) {
@@ -61,6 +68,7 @@ public final class ClientRepairService {
             if (!repairs.updateFrom(repair, cancelled)) {
                 throw new RepairConflictException("Zgłoszenie właśnie przejął technik. Odśwież widok");
             }
+            events.emit(EventType.REPAIR_STATUS_CHANGED, cancelled);
             return views.of(cancelled);
         });
     }

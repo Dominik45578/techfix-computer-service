@@ -14,6 +14,7 @@ import pk.wieik.ti.security.token.RefreshTokenService;
 import pk.wieik.ti.service.AuthService;
 import pk.wieik.ti.service.CatalogService;
 import pk.wieik.ti.service.ClientRepairService;
+import pk.wieik.ti.service.EventEmitter;
 import pk.wieik.ti.service.ImageStorage;
 import pk.wieik.ti.service.ProfileService;
 import pk.wieik.ti.service.RepairViews;
@@ -44,14 +45,15 @@ public record AppContext(JsonMapper json,
         ImageStorage images = new ImageStorage(uploadsDirectory);
         RepairViews repairViews = new RepairViews(repositories.repairComments(), repositories.repairCostItems(),
                 repositories.users(), repositories.catalog());
+        EventEmitter events = new EventEmitter(repositories.events());
         return new AppContext(
                 JacksonConfig.jsonMapper(),
-                new AuthService(repositories.users()),
-                new ProfileService(repositories.users()),
-                new ClientRepairService(repositories.repairs(), repositories.catalog(), repairViews,
+                new AuthService(repositories.users(), events, repositories.transactions()),
+                new ProfileService(repositories.users(), events, repositories.transactions()),
+                new ClientRepairService(repositories.repairs(), repositories.catalog(), repairViews, events,
                         repositories.transactions()),
                 new TechnicianRepairService(repositories.repairs(), repositories.repairComments(),
-                        repositories.repairCostItems(), repairViews, repositories.transactions()),
+                        repositories.repairCostItems(), repairViews, events, repositories.transactions()),
                 new CatalogService(repositories.catalog(), repositories.serviceKinds(),
                         repositories.deviceCategories(), images, repositories.transactions()),
                 images,
