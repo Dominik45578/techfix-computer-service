@@ -21,6 +21,8 @@
         <junit.version>5.12.2</junit.version>
         <!-- Ta sama linia co w Flyway 13 (tools.jackson 3.1.x), żeby nie mieszać wersji w WAR. -->
         <jackson.version>3.1.7</jackson.version>
+        <jakarta-mail.version>2.1.5</jakarta-mail.version>
+        <angus-mail.version>2.0.5</angus-mail.version>
 
         <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
         <maven-war-plugin.version>3.4.0</maven-war-plugin.version>
@@ -82,6 +84,18 @@
         <dependency>
             <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <!-- Powiadomienia e-mail przez SMTP. Tomcat nie ma Jakarta Mail, więc oba trafiają do WAR. -->
+        <dependency>
+            <groupId>jakarta.mail</groupId>
+            <artifactId>jakarta.mail-api</artifactId>
+            <version>${jakarta-mail.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>angus-mail</artifactId>
+            <version>${angus-mail.version}</version>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

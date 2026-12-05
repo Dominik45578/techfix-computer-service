@@ -1,5 +1,6 @@
 package pk.wieik.ti.service;
 
+import pk.wieik.ti.model.EventType;
 import pk.wieik.ti.model.Repair;
 import pk.wieik.ti.model.RepairComment;
 import pk.wieik.ti.model.RepairCommentKind;
@@ -27,15 +28,17 @@ public final class TechnicianRepairService {
     private final RepairCommentRepository comments;
     private final RepairCostItemRepository costItems;
     private final RepairViews views;
+    private final EventEmitter events;
     private final TransactionRunner transactions;
 
     public TechnicianRepairService(RepairRepository repairs, RepairCommentRepository comments,
                                    RepairCostItemRepository costItems, RepairViews views,
-                                   TransactionRunner transactions) {
+                                   EventEmitter events, TransactionRunner transactions) {
         this.repairs = repairs;
         this.comments = comments;
         this.costItems = costItems;
         this.views = views;
+        this.events = events;
         this.transactions = transactions;
     }
 
@@ -60,6 +63,7 @@ public final class TechnicianRepairService {
             if (!repairs.updateFrom(repair, claimed)) {
                 throw claimConflict(find(repairId), technicianId);
             }
+            events.emit(EventType.REPAIR_STATUS_CHANGED, claimed);
             return views.of(claimed);
         });
     }
@@ -90,6 +94,7 @@ public final class TechnicianRepairService {
             if (!repairs.updateFrom(repair, updated)) {
                 throw concurrentChange();
             }
+            events.emit(EventType.REPAIR_STATUS_CHANGED, updated);
             return views.of(updated);
         });
     }
@@ -100,6 +105,7 @@ public final class TechnicianRepairService {
             Repair repair = findInProgressBy(technicianId, repairId);
             RepairComment note = comments.insert(RepairComment.of(repairId, technicianId, RepairCommentKind.MESSAGE, text));
             touch(repair);
+            events.emit(EventType.REPAIR_COMMENT_ADDED, repair);
             return views.note(note);
         });
     }
@@ -119,6 +125,7 @@ public final class TechnicianRepairService {
                     .map(item -> RepairCostItem.of(repairId, item.name(), item.quantity(), item.unitPrice()))
                     .toList());
             comments.insert(RepairComment.of(repairId, technicianId, RepairCommentKind.QUOTE, summary(saved)));
+            events.emit(EventType.REPAIR_QUOTE_ADDED, repair);
             return views.of(touch(repair));
         });
     }

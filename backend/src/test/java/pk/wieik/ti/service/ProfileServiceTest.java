@@ -25,7 +25,8 @@ class ProfileServiceTest {
     @BeforeEach
     void setUp() {
         repositories = TestDatabase.create(directory);
-        profiles = new ProfileService(repositories.users());
+        profiles = new ProfileService(repositories.users(), new EventEmitter(repositories.events()),
+                repositories.transactions());
         annaId = repositories.users().findByEmail(ANNA).orElseThrow().id();
     }
 

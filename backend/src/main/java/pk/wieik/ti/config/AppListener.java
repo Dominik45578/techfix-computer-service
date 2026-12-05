@@ -4,6 +4,7 @@ import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
+import pk.wieik.ti.notification.EventMailScheduler;
 import pk.wieik.ti.repository.jdbc.JdbcRepositories;
 
 import java.sql.Driver;
@@ -14,6 +15,7 @@ import java.util.Collections;
 @WebListener
 public class AppListener implements ServletContextListener {
     private Database database;
+    private EventMailScheduler mailScheduler;
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
@@ -23,13 +25,15 @@ public class AppListener implements ServletContextListener {
             servletContext.log("SQLite: " + database.file());
             System.out.println("SQLite: " + database.file());
 
-            AppContext context = AppContext.create(new JdbcRepositories(database.dataSource()),
+            JdbcRepositories repositories = new JdbcRepositories(database.dataSource());
+            AppContext context = AppContext.create(repositories,
                     JwtSecret.fromEnvironment(servletContext),
                     database.file().getParent().resolve("uploads"));
             context.register(servletContext);
             createFirstAdminIfConfigured(context, servletContext);
 
             SecurityFilters.register(servletContext, context.accessTokens());
+            startMailScheduler(repositories, servletContext);
         } catch (Exception e) {
             contextDestroyed(event);
             throw new IllegalStateException("Nie można zainicjalizować bazy SQLite", e);
@@ -38,11 +42,24 @@ public class AppListener implements ServletContextListener {
 
     @Override
     public void contextDestroyed(ServletContextEvent event) {
+        // Najpierw scheduler: jego ostatni przebieg korzysta jeszcze z bazy.
+        if (mailScheduler != null) {
+            mailScheduler.close();
+            mailScheduler = null;
+        }
         if (database != null) {
             database.close();
             database = null;
         }
         deregisterJdbcDrivers(event.getServletContext());
+    }
+
+    private void startMailScheduler(JdbcRepositories repositories, ServletContext servletContext) {
+        mailScheduler = EventMailScheduler.startIfConfigured(
+                repositories.events(), repositories.users(), repositories.repairs()).orElse(null);
+        String status = mailScheduler == null ? "wyłączone (brak SMTP_HOST)" : mailScheduler.description();
+        servletContext.log("Powiadomienia e-mail: " + status);
+        System.out.println("Powiadomienia e-mail: " + status);
     }
 
     private static void deregisterJdbcDrivers(ServletContext servletContext) {

@@ -19,10 +19,11 @@ final class RepairTestSupport {
         this.repositories = repositories;
         RepairViews views = new RepairViews(repositories.repairComments(), repositories.repairCostItems(),
                 repositories.users(), repositories.catalog());
-        this.client = new ClientRepairService(repositories.repairs(), repositories.catalog(), views,
+        EventEmitter events = new EventEmitter(repositories.events());
+        this.client = new ClientRepairService(repositories.repairs(), repositories.catalog(), views, events,
                 repositories.transactions());
         this.technician = new TechnicianRepairService(repositories.repairs(), repositories.repairComments(),
-                repositories.repairCostItems(), views, repositories.transactions());
+                repositories.repairCostItems(), views, events, repositories.transactions());
     }
 
     long userId(String email) {

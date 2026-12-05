@@ -1,7 +1,9 @@
 package pk.wieik.ti.service;
 
+import pk.wieik.ti.model.EventType;
 import pk.wieik.ti.model.User;
 import pk.wieik.ti.repository.DataAccessException;
+import pk.wieik.ti.repository.TransactionRunner;
 import pk.wieik.ti.repository.UserRepository;
 
 import java.time.LocalDate;
@@ -10,9 +12,13 @@ import static pk.wieik.ti.service.UserValidation.*;
 
 public class ProfileService {
     private final UserRepository users;
+    private final EventEmitter events;
+    private final TransactionRunner transactions;
 
-    public ProfileService(UserRepository users) {
+    public ProfileService(UserRepository users, EventEmitter events, TransactionRunner transactions) {
         this.users = users;
+        this.events = events;
+        this.transactions = transactions;
     }
 
     public User get(long userId) {
@@ -34,9 +40,12 @@ public class ProfileService {
                 normalizePhone(phoneNumber),
                 dateOfBirth == null ? current.dateOfBirth() : validateDateOfBirth(dateOfBirth));
         try {
-            if (!users.update(updated)) {
-                throw new UserNotFoundException();
-            }
+            transactions.runInTransaction(() -> {
+                if (!users.update(updated)) {
+                    throw new UserNotFoundException();
+                }
+                events.emit(EventType.PROFILE_UPDATED, userId);
+            });
         } catch (DataAccessException ex) {
             if (emailChanged && users.existsByEmail(normalizedEmail)) {
                 throw new EmailAlreadyRegisteredException(ex);

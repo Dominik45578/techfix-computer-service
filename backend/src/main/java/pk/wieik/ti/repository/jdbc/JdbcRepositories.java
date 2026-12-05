@@ -2,6 +2,7 @@ package pk.wieik.ti.repository.jdbc;
 
 import pk.wieik.ti.repository.CatalogRepository;
 import pk.wieik.ti.repository.DeviceCategoryRepository;
+import pk.wieik.ti.repository.EventRepository;
 import pk.wieik.ti.repository.PurchaseRepository;
 import pk.wieik.ti.repository.RefreshTokenRepository;
 import pk.wieik.ti.repository.RepairCommentRepository;
@@ -26,6 +27,7 @@ public final class JdbcRepositories {
     private final RepairRepository repairs;
     private final RepairCommentRepository repairComments;
     private final RepairCostItemRepository repairCostItems;
+    private final EventRepository events;
     private final CatalogRepository catalog;
 
     public JdbcRepositories(DataSource dataSource) {
@@ -39,6 +41,7 @@ public final class JdbcRepositories {
         this.repairs = new JdbcRepairRepository(jdbc);
         this.repairComments = new JdbcRepairCommentRepository(jdbc);
         this.repairCostItems = new JdbcRepairCostItemRepository(jdbc);
+        this.events = new JdbcEventRepository(jdbc);
         this.catalog = new JdbcCatalogRepository(jdbc);
     }
 
@@ -80,6 +83,10 @@ public final class JdbcRepositories {
 
     public RepairCostItemRepository repairCostItems() {
         return repairCostItems;
+    }
+
+    public EventRepository events() {
+        return events;
     }
 
     public CatalogRepository catalog() {

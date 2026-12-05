@@ -1,8 +1,10 @@
 package pk.wieik.ti.service;
 
+import pk.wieik.ti.model.EventType;
 import pk.wieik.ti.model.User;
 import pk.wieik.ti.model.UserRole;
 import pk.wieik.ti.repository.DataAccessException;
+import pk.wieik.ti.repository.TransactionRunner;
 import pk.wieik.ti.repository.UserRepository;
 
 import java.util.Locale;
@@ -15,9 +17,13 @@ public class AuthService {
     private static final String UNKNOWN_USER_HASH = PasswordUtil.hashPassword(UUID.randomUUID().toString());
 
     private final UserRepository users;
+    private final EventEmitter events;
+    private final TransactionRunner transactions;
 
-    public AuthService(UserRepository users) {
+    public AuthService(UserRepository users, EventEmitter events, TransactionRunner transactions) {
         this.users = users;
+        this.events = events;
+        this.transactions = transactions;
     }
 
     public Optional<AuthenticatedUser> authenticate(String email, String password) {
@@ -41,7 +47,11 @@ public class AuthService {
     }
 
     public AuthenticatedUser registerClient(RegistrationRequest request) {
-        return AuthenticatedUser.from(register(request, UserRole.CLIENT));
+        return transactions.inTransaction(() -> {
+            User user = register(request, UserRole.CLIENT);
+            events.emit(EventType.USER_REGISTERED, user.id());
+            return AuthenticatedUser.from(user);
+        });
     }
 
     public boolean createFirstAdmin(String email, String password) {
@@ -62,9 +72,13 @@ public class AuthService {
         if (newPassword.equals(currentPassword)) {
             throw new IllegalArgumentException("Nowe hasło musi różnić się od obecnego");
         }
-        if (!users.updatePassword(userId, PasswordUtil.hashPassword(newPassword))) {
-            throw new UserNotFoundException();
-        }
+        String newHash = PasswordUtil.hashPassword(newPassword);
+        transactions.runInTransaction(() -> {
+            if (!users.updatePassword(userId, newHash)) {
+                throw new UserNotFoundException();
+            }
+            events.emit(EventType.PASSWORD_CHANGED, userId);
+        });
         return AuthenticatedUser.from(user);
     }
 
