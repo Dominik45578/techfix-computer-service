@@ -3,8 +3,7 @@ package pk.wieik.ti.model;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
-public record Event(long id, EventType type, long userId, Long referenceId,
-                    LocalDateTime createdAt, LocalDateTime processedAt) {
+public record Event(long id, EventType type, long userId, Long referenceId, LocalDateTime createdAt) {
 
     public Event {
         Checks.notNull(type, "type");
@@ -20,18 +19,10 @@ public record Event(long id, EventType type, long userId, Long referenceId,
     }
 
     public static Event of(EventType type, long userId, Long referenceId) {
-        return new Event(0, type, userId, referenceId, LocalDateTime.now(ZoneOffset.UTC), null);
+        return new Event(0, type, userId, referenceId, LocalDateTime.now(ZoneOffset.UTC));
     }
 
     public Event withId(long newId) {
-        return new Event(newId, type, userId, referenceId, createdAt, processedAt);
-    }
-
-    public Event processed(LocalDateTime at) {
-        return new Event(id, type, userId, referenceId, createdAt, Checks.notNull(at, "processedAt"));
-    }
-
-    public boolean isPending() {
-        return processedAt == null;
+        return new Event(newId, type, userId, referenceId, createdAt);
     }
 }

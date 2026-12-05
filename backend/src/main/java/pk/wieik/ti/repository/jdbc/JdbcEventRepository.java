@@ -17,31 +17,28 @@ final class JdbcEventRepository extends JdbcRepository<Event> implements EventRe
     }
 
     @Override
-    public List<Event> findPending(int limit) {
-        return findWhere("processed_at IS NULL ORDER BY id LIMIT ?", limit);
+    public List<Event> findOldest(int limit) {
+        return findWhere("1 = 1 ORDER BY id LIMIT ?", limit);
     }
 
     @Override
-    public boolean existsNewerPending(EventType type, long referenceId, long afterId) {
-        return countWhere("type = ? AND reference_id = ? AND id > ? AND processed_at IS NULL",
-                toDb(type), referenceId, afterId) > 0;
+    public boolean existsNewer(EventType type, long referenceId, long afterId) {
+        return countWhere("type = ? AND reference_id = ? AND id > ?", toDb(type), referenceId, afterId) > 0;
     }
 
     @Override
     public Event insert(Event event) {
         long id = jdbc.insert("""
-                INSERT INTO events (type, user_id, reference_id, created_at, processed_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO events (type, user_id, reference_id, created_at)
+                VALUES (?, ?, ?, ?)
                 """,
-                toDb(event.type()), event.userId(), event.referenceId(),
-                toDb(event.createdAt()), toDb(event.processedAt()));
+                toDb(event.type()), event.userId(), event.referenceId(), toDb(event.createdAt()));
         return event.withId(id);
     }
 
     @Override
     public boolean update(Event event) {
-        return jdbc.update("UPDATE events SET processed_at = ? WHERE id = ?",
-                toDb(event.processedAt()), event.id()) == 1;
+        throw new UnsupportedOperationException("Zdarzeń się nie zmienia: po wysyłce są usuwane");
     }
 
     private static Event map(ResultSet rs) throws SQLException {
@@ -50,7 +47,6 @@ final class JdbcEventRepository extends JdbcRepository<Event> implements EventRe
                 getEnum(rs, "type", EventType.class),
                 rs.getLong("user_id"),
                 getNullableLong(rs, "reference_id"),
-                getDateTime(rs, "created_at"),
-                getDateTime(rs, "processed_at"));
+                getDateTime(rs, "created_at"));
     }
 }

@@ -5,12 +5,15 @@ import pk.wieik.ti.model.EventType;
 
 import java.util.List;
 
-/** {@code update} zapisuje tylko {@code processedAt}; reszta zdarzenia po zapisie się nie zmienia. */
+/**
+ * Każde zapisane zdarzenie czeka na wysyłkę; scheduler usuwa je po wysłaniu.
+ * Zdarzenia się nie zmieniają, więc {@code update} nie jest obsługiwane.
+ */
 public interface EventRepository extends CrudRepository<Event> {
 
     /** Najstarsze zdarzenia czekające na wysyłkę. */
-    List<Event> findPending(int limit);
+    List<Event> findOldest(int limit);
 
     /** Czy po zdarzeniu {@code afterId} czeka nowsze zdarzenie tego samego typu dla tego samego rekordu. */
-    boolean existsNewerPending(EventType type, long referenceId, long afterId);
+    boolean existsNewer(EventType type, long referenceId, long afterId);
 }

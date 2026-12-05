@@ -8,17 +8,15 @@ import pk.wieik.ti.repository.EventRepository;
 import pk.wieik.ti.repository.RepairRepository;
 import pk.wieik.ti.repository.UserRepository;
 
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Jeden przebieg schedulera: bierze zdarzenia czekające w bazie i wysyła po nich maile.
- * Wysyłka jest jednorazowa: zdarzenie jest oznaczane jako przetworzone przed wysłaniem,
- * więc błąd SMTP kończy się tylko wpisem w logu, a mail nie idzie drugi raz.
+ * Jeden przebieg schedulera: bierze zdarzenia czekające w bazie, wysyła po nich maile i je usuwa.
+ * Wysyłka jest jednorazowa: zdarzenie znika także po nieudanej próbie, więc błąd SMTP kończy się
+ * tylko wpisem w logu.
  */
 final class EventMailProcessor implements Runnable {
     private static final Logger LOG = Logger.getLogger(EventMailProcessor.class.getName());
@@ -41,7 +39,7 @@ final class EventMailProcessor implements Runnable {
     public void run() {
         // Wyjątek wypuszczony z run() po cichu zatrzymałby scheduler na zawsze.
         try {
-            for (Event event : events.findPending(BATCH_SIZE)) {
+            for (Event event : events.findOldest(BATCH_SIZE)) {
                 process(event);
             }
         } catch (RuntimeException ex) {
@@ -50,13 +48,12 @@ final class EventMailProcessor implements Runnable {
     }
 
     private void process(Event event) {
-        if (!events.update(event.processed(LocalDateTime.now(ZoneOffset.UTC)))) {
-            return;
-        }
         try {
             email(event).ifPresent(sender::send);
         } catch (RuntimeException ex) {
             LOG.log(Level.WARNING, "Nie wysłano powiadomienia dla zdarzenia " + event.id(), ex);
+        } finally {
+            events.deleteById(event.id());
         }
     }
 
@@ -85,7 +82,7 @@ final class EventMailProcessor implements Runnable {
     private boolean isOutdatedStatusChange(Event event) {
         return event.type() == EventType.REPAIR_STATUS_CHANGED
                 && event.referenceId() != null
-                && events.existsNewerPending(EventType.REPAIR_STATUS_CHANGED, event.referenceId(), event.id());
+                && events.existsNewer(EventType.REPAIR_STATUS_CHANGED, event.referenceId(), event.id());
     }
 
     private Optional<Email> repair(Event event, Function<Repair, Email> template) {
