@@ -2,7 +2,12 @@ import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 
-import { getServices } from "../../services/serviceService.js";
+import {
+    createService,
+    getAdminServiceCategories,
+    getAdminServices,
+    updateService
+} from "../../services/serviceService.js";
 import { filterServices } from "../../utils/serviceUtils.js";
 
 import ServiceCard from "./ServiceCard.jsx";
@@ -23,6 +28,7 @@ const initialFilters = {
 
 export default function ServiceManagement() {
     const [services, setServices] = useState([]);
+    const [formCategories, setFormCategories] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
@@ -33,8 +39,11 @@ export default function ServiceManagement() {
     const [selectedService, setSelectedService] = useState(null);
 
     useEffect(() => {
-        getServices()
-            .then(data => setServices(data))
+        Promise.all([getAdminServices(), getAdminServiceCategories()])
+            .then(([servicesData, categoriesData]) => {
+                setServices(servicesData);
+                setFormCategories(categoriesData);
+            })
             .catch(error => setError(error.message))
             .finally(() => setLoading(false));
     }, []);
@@ -112,15 +121,20 @@ export default function ServiceManagement() {
         setSelectedService(null);
     }
 
-    function handleSaveService(serviceData, imageFile) {
+    async function handleSaveService(serviceData, imageFile) {
         if (selectedService) {
-            console.log("Edycja usługi:", selectedService.id);
-            console.log("Zaktualizowane dane:", serviceData);
-        } else {
-            console.log("Nowa usługa:", serviceData);
-        }
+            const saved = await updateService(selectedService.id, serviceData, imageFile);
 
-        console.log("Zdjęcie:", imageFile);
+            setServices(prev =>
+                prev.map(service =>
+                    service.id === saved.id ? saved : service
+                )
+            );
+        } else {
+            const saved = await createService(serviceData, imageFile);
+
+            setServices(prev => [...prev, saved]);
+        }
 
         handleCloseModal();
     }
@@ -196,6 +210,7 @@ export default function ServiceManagement() {
                 <ServiceFormModal
                     key={selectedService?.id ?? "create"}
                     service={selectedService}
+                    categories={formCategories}
                     onClose={handleCloseModal}
                     onSubmit={handleSaveService}
                 />

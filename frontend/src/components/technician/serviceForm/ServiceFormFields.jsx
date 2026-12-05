@@ -5,14 +5,12 @@ import ImageUpload from "../../common/ImageUpload.jsx";
 
 import ServiceScopeFields from "./ServiceScopeFields.jsx";
 
-const categories = [
-    "Naprawa",
-    "Wymiana",
-    "Oprogramowanie",
-    "Modernizacja"
+const statusOptions = [
+    { value: "active", label: "Aktywna" },
+    { value: "inactive", label: "Nieaktywna" }
 ];
 
-export default function ServiceFormFields({form, imageFile, onChange, onImageChange
+export default function ServiceFormFields({form, categories = [], imageFile, onChange, onImageChange
 }) {
     return (
         <>
@@ -102,6 +100,16 @@ export default function ServiceFormFields({form, imageFile, onChange, onImageCha
                     placeholder="np. 6 miesięcy"
                     onChange={event =>
                         onChange("warranty", event.target.value)
+                    }
+                />
+
+                <Select
+                    id="service-status"
+                    label="Status"
+                    value={form.isActive ? "active" : "inactive"}
+                    options={statusOptions}
+                    onChange={event =>
+                        onChange("isActive", event.target.value === "active")
                     }
                 />
 

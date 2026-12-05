@@ -17,7 +17,7 @@ export default function Navbar() {
     const navigate = useNavigate();
     const location = useLocation();
 
-    const { isLoggedIn, isAdmin } = useAuth();
+    const { initializing, isLoggedIn, isAdmin } = useAuth();
 
     const [menuOpen, setMenuOpen] = useState(false);
 
@@ -159,7 +159,7 @@ export default function Navbar() {
                 )}
 
                 <div className="navbar-actions">
-                    {isLoggedIn ? (
+                    {initializing ? null : isLoggedIn ? (
                         <NavLink
                             to="/account"
                             className="navbar-account"

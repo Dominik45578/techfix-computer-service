@@ -8,13 +8,14 @@ import {useServiceForm} from "./serviceForm/useServiceForm.jsx";
 import "../../styles/components/technician/serviceFormModal.css";
 import Button from "../common/Button.jsx";
 
-export default function ServiceFormModal({service = null, onClose, onSubmit}) {
+export default function ServiceFormModal({service = null, categories = [], onClose, onSubmit}) {
     const isEditing = Boolean(service);
 
     const {
         form,
         imageFile,
         error,
+        submitting,
         handleChange,
         handleImageChange,
         handleSubmit
@@ -36,6 +37,7 @@ export default function ServiceFormModal({service = null, onClose, onSubmit}) {
 
                     <ServiceFormFields
                         form={form}
+                        categories={categories}
                         imageFile={imageFile}
                         onChange={handleChange}
                         onImageChange={handleImageChange}
@@ -64,15 +66,19 @@ export default function ServiceFormModal({service = null, onClose, onSubmit}) {
                             text="Anuluj"
                             variant="outline"
                             onClick={onClose}
+                            disabled={submitting}
                         />
 
                         <Button
-                            text={isEditing
-                                ? "Zapisz zmiany"
-                                : "Dodaj usługę"}
+                            text={submitting
+                                ? "Zapisywanie..."
+                                : isEditing
+                                    ? "Zapisz zmiany"
+                                    : "Dodaj usługę"}
                             type="submit"
                             variant="primary"
                             icon={isEditing ? undefined : Plus}
+                            disabled={submitting}
                         />
 
                     </div>
