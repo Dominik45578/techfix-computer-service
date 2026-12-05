@@ -1,9 +1,30 @@
-import {X, CalendarDays, UserRound, Laptop, ClipboardList} from "lucide-react";
+import { useState } from "react";
+import {X, CalendarDays, UserRound, Laptop, ClipboardList, Package, Coins, CalendarCheck} from "lucide-react";
 import Button from "../common/Button.jsx"
 import ReportInfo from "./ReportInfo.jsx";
 import ReportTimeline from "./ReportTimeline.jsx";
 
-export default function ReportDetails({ report, onClose }) {
+export default function ReportDetails({ report, onCancel, onClose }) {
+    const [cancelling, setCancelling] = useState(false);
+    const [error, setError] = useState("");
+
+    async function handleCancel() {
+        if (!window.confirm("Czy na pewno chcesz anulować to zgłoszenie?")) {
+            return;
+        }
+
+        setError("");
+        setCancelling(true);
+
+        try {
+            await onCancel(report.id);
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setCancelling(false);
+        }
+    }
+
     return (
         <aside className="report-details">
             <div className="report-details-header">
@@ -29,6 +50,12 @@ export default function ReportDetails({ report, onClose }) {
                 <h3>Informacje o zgłoszeniu</h3>
 
                 <ReportInfo
+                    icon={Package}
+                    label="Usługa"
+                    value={report.service}
+                />
+
+                <ReportInfo
                     icon={CalendarDays}
                     label="Data zgłoszenia"
                     value={report.createdAt}
@@ -45,6 +72,22 @@ export default function ReportDetails({ report, onClose }) {
                     label="Przypisany technik"
                     value={report.technician ?? "Nie przypisano"}
                 />
+
+                {report.completedAt && (
+                    <ReportInfo
+                        icon={CalendarCheck}
+                        label="Data zakończenia"
+                        value={report.completedAt}
+                    />
+                )}
+
+                {report.totalCost != null && (
+                    <ReportInfo
+                        icon={Coins}
+                        label="Koszt naprawy"
+                        value={`${Number(report.totalCost).toFixed(2)} zł`}
+                    />
+                )}
             </div>
 
             <div className="report-details-section">
@@ -56,6 +99,21 @@ export default function ReportDetails({ report, onClose }) {
                     {report.description}
                 </p>
             </div>
+
+            {report.status === "pending" && (
+                <div className="report-details-section">
+                    {error && (
+                        <p className="action-error" role="alert">{error}</p>
+                    )}
+
+                    <Button
+                        text={cancelling ? "Anulowanie..." : "Anuluj zgłoszenie"}
+                        variant="outline"
+                        onClick={handleCancel}
+                        disabled={cancelling}
+                    />
+                </div>
+            )}
         </aside>
     );
 }

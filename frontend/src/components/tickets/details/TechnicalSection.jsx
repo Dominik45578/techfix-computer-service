@@ -1,77 +1,56 @@
+import { useState } from "react";
 import TicketStatusChange from "./TicketStatusChange.jsx";
 import TechnicianNote from "./TechnicalNote.jsx";
 import RepairCost from "./RepairCost.jsx";
 import TicketNoteHistory from "./TicketNoteHistory.jsx";
+import {
+    addTicketNote,
+    changeTicketStatus,
+    settleTicket
+} from "../../../services/ticketService.js";
 import "../../../styles/components/serviceTickets/details/TechnicalSection.css";
 
 export default function TechnicianSection({ ticket, onTicketChange }) {
+    const [error, setError] = useState("");
 
-    const handleStatusChange = (status) => {
-        const today = new Date().toISOString().slice(0, 10);
+    async function run(action) {
+        setError("");
 
-        onTicketChange(prev => ({
-            ...prev,
-            status: status,
-            updatedAt: today,
-            completedAt: status === "completed"
-                ? today
-                : prev.completedAt
-        }));
-    };
+        try {
+            await action();
+        } catch (error) {
+            setError(error.message);
+            throw error;
+        }
+    }
 
-    const handleAddNote = (content) => {
-        const newNote = {
-            id: Date.now(),
-            type: "note",
-            content: content,
-            technicianId: ticket.technicianId,
-            technician: ticket.technician,
-            createdAt: new Date().toISOString()
-        };
+    const handleStatusChange = (status) => run(async () => {
+        onTicketChange(await changeTicketStatus(ticket.id, status));
+    });
+
+    const handleAddNote = (content) => run(async () => {
+        const note = await addTicketNote(ticket.id, content);
 
         onTicketChange(prev => ({
             ...prev,
-            updatedAt: new Date().toISOString().slice(0, 10),
             technicianNotes: [
-                newNote,
+                note,
                 ...(prev.technicianNotes ?? [])
             ]
         }));
-    };
+    });
 
-    const handleSaveCosts = (items, total) => {
-        const costDetails = items.map(item => {
-            const itemTotal = Number(item.quantity)
-                * Math.round(Number(item.unitPrice) * 100) / 100;
-
-            return `- ${item.name}: ${item.quantity} szt. × ${Number(item.unitPrice).toFixed(2)} zł = ${itemTotal.toFixed(2)} zł`;
-        }).join("\n");
-
-        const content = `Końcowe rozliczenie naprawy:\n\n${costDetails}\n\nCałkowity koszt: ${total.toFixed(2)} zł`;
-
-        const newNote = {
-            id: Date.now(),
-            type: "settlement",
-            content: content,
-            technicianId: ticket.technicianId,
-            technician: ticket.technician,
-            createdAt: new Date().toISOString()
-        };
-
-        onTicketChange(prev => ({
-            ...prev,
-            totalCost: total,
-            updatedAt: new Date().toISOString().slice(0, 10),
-            technicianNotes: [
-                newNote,
-                ...(prev.technicianNotes ?? [])
-            ]
-        }));
-    };
+    const handleSaveCosts = (items) => run(async () => {
+        onTicketChange(await settleTicket(ticket.id, items));
+    });
 
     return (
         <section className="technician-section">
             <h2>Sekcja serwisanta</h2>
+
+            {error && (
+                <p className="action-error" role="alert">{error}</p>
+            )}
 
             <div className="technician-grid">
 

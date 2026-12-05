@@ -1,50 +1,51 @@
-async function getTickets() {
-    const response = await fetch("/data/ticket.json");
+import { api } from "./api.js";
 
-    if (!response.ok) {
-        throw new Error("Nie udało się pobrać zgłoszeń.");
-    }
-
-    return response.json();
+export function getAvailableTickets() {
+    return api.get("/admin/repair-requests?view=available");
 }
 
-export async function getAvailableTickets() {
-    const tickets = await getTickets();
-
-    return tickets.filter(ticket =>
-        ticket.status === "pending" &&
-        ticket.technicianId === null
-    );
+export function getMyTickets() {
+    return api.get("/admin/repair-requests?view=mine");
 }
 
-export async function getMyTickets() {
-    const tickets = await getTickets();
-
-    return tickets.filter(ticket =>
-        ticket.technicianId === 1 &&
-        ["accepted", "in_progress"].includes(ticket.status)
-    );
+export function getRepairHistory() {
+    return api.get("/admin/repair-requests?view=history");
 }
 
-export async function getRepairHistory() {
-    const tickets = await getTickets();
-
-    return tickets.filter(ticket =>
-        ticket.technicianId === 1 &&
-        ticket.status === "completed"
-    );
+export function getTicketById(id) {
+    return api.get(`/admin/repair-requests/${encodeURIComponent(id)}`);
 }
 
-export async function getTicketById(id) {
-    const tickets = await getTickets();
+export function claimTicket(id) {
+    return api.post(`/admin/repair-requests/${id}/claim`);
+}
 
-    const ticket = tickets.find(ticket =>
-        ticket.id === Number(id)
-    );
+export function changeTicketStatus(id, status) {
+    return api.put(`/admin/repair-requests/${id}/status`, { status });
+}
 
-    if (!ticket) {
-        throw new Error("Nie znaleziono zgłoszenia.");
-    }
+export function addTicketNote(id, content) {
+    return api.post(`/admin/repair-requests/${id}/notes`, { content });
+}
 
-    return ticket;
+export function settleTicket(id, items) {
+    return api.post(`/admin/repair-requests/${id}/settlement`, {
+        items: items.map(({ name, quantity, unitPrice }) => ({
+            name: name.trim(),
+            quantity,
+            unitPrice
+        }))
+    });
+}
+
+export function getMyReports() {
+    return api.get("/me/repair-requests");
+}
+
+export function createReport(request) {
+    return api.post("/me/repair-requests", request);
+}
+
+export function cancelReport(id) {
+    return api.post(`/me/repair-requests/${id}/cancel`);
 }

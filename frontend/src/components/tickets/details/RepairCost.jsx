@@ -7,6 +7,7 @@ import "../../../styles/components/serviceTickets/details/RepairCost.css";
 export default function RepairCost({ onSave, totalCost }) {
 
     const [isOpen, setIsOpen] = useState(false);
+    const [saving, setSaving] = useState(false);
 
     const [items, setItems] = useState([
         {
@@ -55,11 +56,19 @@ export default function RepairCost({ onSave, totalCost }) {
         ));
     };
 
-    const handleSave = () => {
-        if (!isValid || totalCost != null) return;
+    const handleSave = async () => {
+        if (!isValid || totalCost != null || saving) return;
 
-        onSave(items, total);
-        setIsOpen(false);
+        setSaving(true);
+
+        try {
+            await onSave(items);
+            setIsOpen(false);
+        } catch {
+            // komunikat pokazuje TechnicalSection
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -189,10 +198,10 @@ export default function RepairCost({ onSave, totalCost }) {
                         />
 
                         <Button
-                            text="Zapisz rozliczenie"
+                            text={saving ? "Zapisywanie..." : "Zapisz rozliczenie"}
                             variant="primary"
                             onClick={handleSave}
-                            disabled={!isValid}
+                            disabled={!isValid || saving}
                         />
                     </div>
 

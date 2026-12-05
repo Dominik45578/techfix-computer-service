@@ -2,6 +2,7 @@ import "../../styles/components/profile/ReportTimeline.css";
 
 const statuses = [
     { key: "pending", label: "Oczekujące" },
+    { key: "accepted", label: "Przyjęte" },
     { key: "in_progress", label: "W trakcie" },
     { key: "completed", label: "Zakończone" }
 ];
@@ -11,12 +12,14 @@ export default function ReportTimeline({ status }) {
         item => item.key === status
     );
 
-    if (status === "cancelled") {
+    if (status === "cancelled" || status === "rejected") {
         return (
             <div className="report-timeline">
                 <h3>Postęp zgłoszenia</h3>
                 <p className="report-timeline-cancelled">
-                    Zgłoszenie zostało anulowane.
+                    {status === "cancelled"
+                        ? "Zgłoszenie zostało anulowane."
+                        : "Zgłoszenie zostało odrzucone przez serwis."}
                 </p>
             </div>
         );

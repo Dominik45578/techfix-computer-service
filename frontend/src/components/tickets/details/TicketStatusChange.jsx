@@ -16,16 +16,25 @@ const availableTransitions = {
 
 export default function TicketStatusChange({ status, onStatusChange }) {
     const [selectedStatus, setSelectedStatus] = useState("");
+    const [saving, setSaving] = useState(false);
 
     const options = availableTransitions[status] ?? [];
 
-    const handleSave = () => {
-        if (!options.some(option => option.value === selectedStatus)) {
+    const handleSave = async () => {
+        if (saving || !options.some(option => option.value === selectedStatus)) {
             return;
         }
 
-        onStatusChange(selectedStatus);
-        setSelectedStatus("");
+        setSaving(true);
+
+        try {
+            await onStatusChange(selectedStatus);
+            setSelectedStatus("");
+        } catch {
+            // komunikat pokazuje TechnicalSection
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -58,10 +67,10 @@ export default function TicketStatusChange({ status, onStatusChange }) {
                 />
 
                 <Button
-                    text="Zapisz status"
+                    text={saving ? "Zapisywanie..." : "Zapisz status"}
                     variant="primary"
                     onClick={handleSave}
-                    disabled={!selectedStatus}
+                    disabled={!selectedStatus || saving}
                 />
 
             </div>

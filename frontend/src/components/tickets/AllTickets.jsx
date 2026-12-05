@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { getAvailableTickets } from "../../services/ticketService.js";
+import { claimTicket, getAvailableTickets } from "../../services/ticketService.js";
 import { filterTickets } from "../../utils/ticketUtils.js";
 import TicketsLayout from "../../layouts/TicketLayout.jsx";
 import TicketCard from "./TicketCard.jsx";
@@ -19,6 +19,7 @@ export default function AllTickets() {
     const [tickets, setTickets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [actionError, setActionError] = useState("");
     const [filters, setFilters] = useState(initialFilters);
 
     const [searchParams, setSearchParams] = useSearchParams();
@@ -59,10 +60,21 @@ export default function AllTickets() {
         activePage * pageSize
     );
 
-    const handleClaim = (id) => {
-        setTickets(prev =>
-            prev.filter(ticket => ticket.id !== id)
-        );
+    const handleClaim = async (id) => {
+        setActionError("");
+
+        try {
+            await claimTicket(id);
+            navigate(`/tickets/${id}`);
+        } catch (error) {
+            setActionError(error.message);
+
+            if (error.status === 409) {
+                setTickets(prev =>
+                    prev.filter(ticket => ticket.id !== id)
+                );
+            }
+        }
     };
 
     const handleDetails = (id) => {
@@ -107,6 +119,10 @@ export default function AllTickets() {
             {loading && <p>Ładowanie zgłoszeń...</p>}
 
             {error && <p>{error}</p>}
+
+            {actionError && (
+                <p className="action-error" role="alert">{actionError}</p>
+            )}
 
             {pageTickets.map(ticket => (
                 <TicketCard

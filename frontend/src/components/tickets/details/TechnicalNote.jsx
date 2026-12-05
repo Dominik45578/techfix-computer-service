@@ -6,12 +6,21 @@ import "../../../styles/components/serviceTickets/details/TechnicalNote.css";
 
 export default function TechnicianNote({ onAddNote }) {
     const [note, setNote] = useState("");
+    const [saving, setSaving] = useState(false);
 
-    const handleSave = () => {
-        if (!note.trim()) return;
+    const handleSave = async () => {
+        if (!note.trim() || saving) return;
 
-        onAddNote(note.trim());
-        setNote("");
+        setSaving(true);
+
+        try {
+            await onAddNote(note.trim());
+            setNote("");
+        } catch {
+            // komunikat pokazuje TechnicalSection
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -32,10 +41,10 @@ export default function TechnicianNote({ onAddNote }) {
 
                 <div className="technician-note-actions">
                     <Button
-                        text="Zapisz notatkę"
+                        text={saving ? "Zapisywanie..." : "Zapisz notatkę"}
                         variant="primary"
                         onClick={handleSave}
-                        disabled={!note.trim()}
+                        disabled={!note.trim() || saving}
                     />
                 </div>
             </div>
