@@ -12,25 +12,34 @@ function getUserData(user) {
         firstName: user?.firstName ?? "",
         lastName: user?.lastName ?? "",
         email: user?.email ?? "",
-        phone: user?.phone ?? ""
+        phone: user?.phone ?? "",
+        dateOfBirth: user?.dateOfBirth ?? ""
     };
 }
 
+const emptyPasswordData = {
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: ""
+};
+
 export default function ProfileForm() {
-    const { user, login, logout } = useAuth();
+    const { user, logout, updateProfile, changePassword } = useAuth();
     const navigate = useNavigate();
 
     const [formData, setFormData] = useState(() => getUserData(user));
     const [isEditing, setIsEditing] = useState(false);
     const [message, setMessage] = useState("");
+    const [profileError, setProfileError] = useState("");
+    const [saving, setSaving] = useState(false);
 
     const [isChangingPassword, setIsChangingPassword] = useState(false);
+    const [passwordMessage, setPasswordMessage] = useState("");
+    const [savingPassword, setSavingPassword] = useState(false);
 
-    const [passwordData, setPasswordData] = useState({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: ""
-    });
+    const today = new Date().toISOString().slice(0, 10);
+
+    const [passwordData, setPasswordData] = useState(emptyPasswordData);
 
     const [passwordError, setPasswordError] = useState("");
 
@@ -46,6 +55,7 @@ export default function ProfileForm() {
     function handleEdit() {
         setFormData(getUserData(user));
         setMessage("");
+        setProfileError("");
         setIsEditing(true);
     }
 
@@ -53,23 +63,44 @@ export default function ProfileForm() {
         setFormData(getUserData(user));
         setIsEditing(false);
         setMessage("");
+        setProfileError("");
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
+        setMessage("");
+        setProfileError("");
+        setSaving(true);
 
-        login({
-            ...user,
-            ...formData
-        });
+        const data = {
+            firstName: formData.firstName.trim(),
+            lastName: formData.lastName.trim(),
+            email: formData.email.trim(),
+            phone: formData.phone.trim() || null
+        };
 
-        setIsEditing(false);
-        setMessage("Dane zostały zaktualizowane testowo.");
+        if (formData.dateOfBirth) {
+            data.dateOfBirth = formData.dateOfBirth;
+        }
+
+        try {
+            const profile = await updateProfile(data);
+            setFormData(getUserData(profile));
+            setIsEditing(false);
+            setMessage("Dane zostały zapisane.");
+        } catch (error) {
+            setProfileError(error.message);
+        } finally {
+            setSaving(false);
+        }
     }
 
-    function handleLogout() {
-        logout();
-        navigate("/login", { replace: true });
+    async function handleLogout() {
+        try {
+            await logout();
+        } finally {
+            navigate("/login", { replace: true });
+        }
     }
 
     function handlePasswordChange(event) {
@@ -85,17 +116,37 @@ export default function ProfileForm() {
 
     function handleCancelPassword() {
         setIsChangingPassword(false);
-        setPasswordData({
-            currentPassword: "",
-            newPassword: "",
-            confirmPassword: ""
-        });
+        setPasswordData(emptyPasswordData);
         setPasswordError("");
     }
 
-    function handlePasswordSubmit(event) {
+    async function handlePasswordSubmit(event) {
         event.preventDefault();
-        setPasswordError("Zmiana hasła będzie dostępna po podłączeniu backendu.");
+        setPasswordError("");
+        setPasswordMessage("");
+
+        if (passwordData.newPassword !== passwordData.confirmPassword) {
+            setPasswordError("Nowe hasła nie są takie same.");
+            return;
+        }
+
+        if (passwordData.newPassword.length < 10) {
+            setPasswordError("Nowe hasło musi mieć co najmniej 10 znaków.");
+            return;
+        }
+
+        setSavingPassword(true);
+
+        try {
+            await changePassword(passwordData);
+            setIsChangingPassword(false);
+            setPasswordData(emptyPasswordData);
+            setPasswordMessage("Hasło zostało zmienione. Inne sesje zostały wylogowane.");
+        } catch (error) {
+            setPasswordError(error.message);
+        } finally {
+            setSavingPassword(false);
+        }
     }
 
     return (
@@ -157,11 +208,27 @@ export default function ProfileForm() {
                             onChange={handleChange}
                             disabled={!isEditing}
                         />
+
+                        <Input
+                            label="Data urodzenia"
+                            type="date"
+                            name="dateOfBirth"
+                            value={formData.dateOfBirth}
+                            onChange={handleChange}
+                            disabled={!isEditing}
+                            max={today}
+                        />
                     </div>
 
                     {message && (
                         <p className="profile-message" role="status">
                             {message}
+                        </p>
+                    )}
+
+                    {profileError && (
+                        <p className="profile-password-error" role="alert">
+                            {profileError}
                         </p>
                     )}
 
@@ -171,12 +238,14 @@ export default function ProfileForm() {
                                 text="Anuluj"
                                 variant="outline"
                                 onClick={handleCancel}
+                                disabled={saving}
                             />
 
                             <Button
-                                text="Zapisz zmiany"
+                                text={saving ? "Zapisywanie..." : "Zapisz zmiany"}
                                 type="submit"
                                 variant="primary"
+                                disabled={saving}
                             />
                         </div>
                     )}
@@ -202,10 +271,19 @@ export default function ProfileForm() {
                             text="Zmień hasło"
                             variant="outline"
                             icon={LockKeyhole}
-                            onClick={() => setIsChangingPassword(true)}
+                            onClick={() => {
+                                setPasswordMessage("");
+                                setIsChangingPassword(true);
+                            }}
                         />
                     )}
                 </div>
+
+                {passwordMessage && (
+                    <p className="profile-message" role="status">
+                        {passwordMessage}
+                    </p>
+                )}
 
                 {isChangingPassword && (
                     <form
@@ -252,12 +330,14 @@ export default function ProfileForm() {
                                 text="Anuluj"
                                 variant="outline"
                                 onClick={handleCancelPassword}
+                                disabled={savingPassword}
                             />
 
                             <Button
-                                text="Zapisz nowe hasło"
+                                text={savingPassword ? "Zapisywanie..." : "Zapisz nowe hasło"}
                                 type="submit"
                                 variant="primary"
+                                disabled={savingPassword}
                             />
                         </div>
                     </form>

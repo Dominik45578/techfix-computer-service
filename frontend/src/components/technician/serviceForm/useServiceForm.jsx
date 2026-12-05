@@ -16,6 +16,8 @@ export function useServiceForm(service, onSubmit) {
     const [form, setForm] = useState(() => ({
         ...initialForm,
         ...service,
+        warranty: service?.warranty ?? "",
+        image: service?.image ?? "",
         scope: service?.scope?.length
             ? [...service.scope]
             : [""]
@@ -23,6 +25,7 @@ export function useServiceForm(service, onSubmit) {
 
     const [imageFile, setImageFile] = useState(null);
     const [error, setError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
     function handleChange(name, value) {
         setForm(prev => ({
@@ -55,10 +58,10 @@ export function useServiceForm(service, onSubmit) {
         return true;
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
 
-        if (!validateForm()) return;
+        if (submitting || !validateForm()) return;
 
         const serviceData = {
             ...form,
@@ -66,19 +69,27 @@ export function useServiceForm(service, onSubmit) {
             description: form.description.trim(),
             price: form.price.trim(),
             duration: form.duration.trim(),
-            warranty: form.warranty.trim(),
+            warranty: (form.warranty ?? "").trim(),
             scope: form.scope
                 .map(item => item.trim())
                 .filter(Boolean)
         };
 
-        onSubmit(serviceData, imageFile);
+        setSubmitting(true);
+
+        try {
+            await onSubmit(serviceData, imageFile);
+        } catch (error) {
+            setError(error.message);
+            setSubmitting(false);
+        }
     }
 
     return {
         form,
         imageFile,
         error,
+        submitting,
         handleChange,
         handleImageChange,
         handleSubmit

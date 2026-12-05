@@ -4,20 +4,16 @@ import ServiceCard from "./ServiceCard.jsx";
 import ServiceFilters from "./ServiceFilters.jsx";
 import Button from "../common/Button.jsx";
 
-import { getActiveServices } from "../../services/serviceService.js";
+import {
+    getActiveServices,
+    getServiceCategories
+} from "../../services/serviceService.js";
 
 import "../../styles/components/home/Services.css";
 
-const categories = [
-    "Wszystkie",
-    "Naprawa",
-    "Wymiana",
-    "Oprogramowanie",
-    "Modernizacja"
-];
-
 export default function Services() {
     const [services, setServices] = useState([]);
+    const [categories, setCategories] = useState(["Wszystkie"]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
@@ -25,8 +21,11 @@ export default function Services() {
     const [showAll, setShowAll] = useState(false);
 
     useEffect(() => {
-        getActiveServices()
-            .then(data => setServices(data))
+        Promise.all([getActiveServices(), getServiceCategories()])
+            .then(([servicesData, categoriesData]) => {
+                setServices(servicesData);
+                setCategories(["Wszystkie", ...categoriesData]);
+            })
             .catch(error => setError(error.message))
             .finally(() => setLoading(false));
     }, []);

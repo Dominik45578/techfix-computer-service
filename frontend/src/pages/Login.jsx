@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Input from "../components/common/Input.jsx";
 import Button from "../components/common/Button.jsx";
 import AuthLayout from "../layouts/AuthLayout.jsx";
@@ -13,8 +13,10 @@ export function Login() {
 
     const { login } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
     function handleChange(e) {
         const { name, value } = e.target;
@@ -25,29 +27,19 @@ export function Login() {
         }));
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
         setError("");
+        setLoading(true);
 
-        if (
-            formData.email !== "jan@example.com" ||
-            formData.password !== "123456"
-        ) {
-            setError("Nieprawidłowy adres e-mail lub hasło.");
-            return;
+        try {
+            await login(formData.email.trim(), formData.password);
+            navigate(location.state?.from?.pathname ?? "/", { replace: true });
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setLoading(false);
         }
-
-        login({
-            id: 1,
-            firstName: "Jan",
-            lastName: "Kowalski",
-            email: formData.email,
-            role: "admin"
-        });
-
-        navigate("/");
-
-        console.log("Próba logowania:", formData.email);
     }
 
     return (
@@ -92,9 +84,10 @@ export function Login() {
                 )}
 
                 <Button
-                    text="Zaloguj się"
+                    text={loading ? "Logowanie..." : "Zaloguj się"}
                     variant="primary"
                     type="submit"
+                    disabled={loading}
                 />
             </form>
         </AuthLayout>

@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Input from "../components/common/Input.jsx";
 import Button from "../components/common/Button.jsx";
 import AuthLayout from "../layouts/AuthLayout.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 
 export function Register() {
     const [formData, setFormData] = useState({
@@ -9,11 +11,18 @@ export function Register() {
         phone: "",
         firstName: "",
         lastName: "",
+        dateOfBirth: "",
         password: "",
         confirmPassword: ""
     });
 
+    const { register } = useAuth();
+    const navigate = useNavigate();
+
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    const today = new Date().toISOString().slice(0, 10);
 
     function handleChange(event) {
         const { name, value } = event.target;
@@ -24,17 +33,38 @@ export function Register() {
         }));
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
         setError("");
 
+        if (formData.password !== formData.confirmPassword) {
+            setError("Hasła nie są takie same.");
+            return;
+        }
 
-        console.log("Dane rejestracji:", {
-            email: formData.email,
-            phone: formData.phone,
-            firstName: formData.firstName,
-            lastName: formData.lastName
-        });
+        if (formData.password.length < 10) {
+            setError("Hasło musi mieć co najmniej 10 znaków.");
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            await register({
+                email: formData.email.trim(),
+                password: formData.password,
+                firstName: formData.firstName.trim(),
+                lastName: formData.lastName.trim(),
+                phone: formData.phone.trim() || null,
+                dateOfBirth: formData.dateOfBirth || null
+            });
+
+            navigate("/", { replace: true });
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setLoading(false);
+        }
     }
 
     return (
@@ -86,12 +116,21 @@ export function Register() {
                 />
 
                 <Input
+                    label="Data urodzenia"
+                    type="date"
+                    name="dateOfBirth"
+                    value={formData.dateOfBirth}
+                    onChange={handleChange}
+                    max={today}
+                />
+
+                <Input
                     label="Hasło"
                     type="password"
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder="Wprowadź hasło"
+                    placeholder="Co najmniej 10 znaków"
                     required
                 />
 
@@ -112,9 +151,10 @@ export function Register() {
                 )}
 
                 <Button
-                    text="Zarejestruj się"
+                    text={loading ? "Rejestracja..." : "Zarejestruj się"}
                     variant="primary"
                     type="submit"
+                    disabled={loading}
                 />
             </form>
         </AuthLayout>
