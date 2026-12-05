@@ -6,6 +6,7 @@ import pk.wieik.ti.repository.CatalogRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,14 @@ final class JdbcCatalogRepository implements CatalogRepository {
     @Override
     public Optional<CatalogItem> findById(long id) {
         return load("WHERE s.id = ?", id).stream().findFirst();
+    }
+
+    @Override
+    public List<CatalogItem> findAllByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return load("WHERE s.id IN (" + Jdbc.placeholders(ids.size()) + ")", ids.toArray());
     }
 
     @Override

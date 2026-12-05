@@ -2,6 +2,15 @@ package pk.wieik.ti.model;
 
 import java.util.Set;
 
+/**
+ * Cykl życia zgłoszenia:
+ * <pre>
+ *   NEW ──przejęcie──▶ ACCEPTED ──▶ IN_REPAIR ──▶ COMPLETED
+ *    │                    │             │
+ *    ├──▶ REJECTED        └──▶ CANCELLED ◀┘
+ *    └──▶ CANCELLED
+ * </pre>
+ */
 public enum RepairStatus {
     NEW,
     ACCEPTED,
@@ -25,5 +34,13 @@ public enum RepairStatus {
 
     public boolean isFinal() {
         return allowedTransitions().isEmpty();
+    }
+
+    public boolean isInProgress() {
+        return this == ACCEPTED || this == IN_REPAIR;
+    }
+
+    public boolean requiresTechnician() {
+        return this == ACCEPTED || this == IN_REPAIR || this == COMPLETED;
     }
 }

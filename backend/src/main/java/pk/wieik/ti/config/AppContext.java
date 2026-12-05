@@ -13,9 +13,11 @@ import pk.wieik.ti.security.token.JwtCodec;
 import pk.wieik.ti.security.token.RefreshTokenService;
 import pk.wieik.ti.service.AuthService;
 import pk.wieik.ti.service.CatalogService;
+import pk.wieik.ti.service.ClientRepairService;
 import pk.wieik.ti.service.ImageStorage;
 import pk.wieik.ti.service.ProfileService;
-import pk.wieik.ti.service.RepairService;
+import pk.wieik.ti.service.RepairViews;
+import pk.wieik.ti.service.TechnicianRepairService;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.file.Path;
@@ -23,7 +25,8 @@ import java.nio.file.Path;
 public record AppContext(JsonMapper json,
                          AuthService auth,
                          ProfileService profiles,
-                         RepairService repairs,
+                         ClientRepairService clientRepairs,
+                         TechnicianRepairService technicianRepairs,
                          CatalogService catalog,
                          ImageStorage images,
                          AccessTokenService accessTokens,
@@ -39,12 +42,16 @@ public record AppContext(JsonMapper json,
     static AppContext create(JdbcRepositories repositories, byte[] jwtSecret, Path uploadsDirectory) {
         JwtCodec jwt = new JwtCodec(jwtSecret);
         ImageStorage images = new ImageStorage(uploadsDirectory);
+        RepairViews repairViews = new RepairViews(repositories.repairComments(), repositories.repairCostItems(),
+                repositories.users(), repositories.catalog());
         return new AppContext(
                 JacksonConfig.jsonMapper(),
                 new AuthService(repositories.users()),
                 new ProfileService(repositories.users()),
-                new RepairService(repositories.repairs(), repositories.repairComments(),
-                        repositories.deviceCategories(), repositories.transactions()),
+                new ClientRepairService(repositories.repairs(), repositories.catalog(), repairViews,
+                        repositories.transactions()),
+                new TechnicianRepairService(repositories.repairs(), repositories.repairComments(),
+                        repositories.repairCostItems(), repairViews, repositories.transactions()),
                 new CatalogService(repositories.catalog(), repositories.serviceKinds(),
                         repositories.deviceCategories(), images, repositories.transactions()),
                 images,

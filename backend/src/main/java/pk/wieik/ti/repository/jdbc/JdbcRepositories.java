@@ -5,6 +5,7 @@ import pk.wieik.ti.repository.DeviceCategoryRepository;
 import pk.wieik.ti.repository.PurchaseRepository;
 import pk.wieik.ti.repository.RefreshTokenRepository;
 import pk.wieik.ti.repository.RepairCommentRepository;
+import pk.wieik.ti.repository.RepairCostItemRepository;
 import pk.wieik.ti.repository.RepairRepository;
 import pk.wieik.ti.repository.ReservationRepository;
 import pk.wieik.ti.repository.ServiceKindRepository;
@@ -24,6 +25,7 @@ public final class JdbcRepositories {
     private final ReservationRepository reservations;
     private final RepairRepository repairs;
     private final RepairCommentRepository repairComments;
+    private final RepairCostItemRepository repairCostItems;
     private final CatalogRepository catalog;
 
     public JdbcRepositories(DataSource dataSource) {
@@ -36,6 +38,7 @@ public final class JdbcRepositories {
         this.reservations = new JdbcReservationRepository(jdbc);
         this.repairs = new JdbcRepairRepository(jdbc);
         this.repairComments = new JdbcRepairCommentRepository(jdbc);
+        this.repairCostItems = new JdbcRepairCostItemRepository(jdbc);
         this.catalog = new JdbcCatalogRepository(jdbc);
     }
 
@@ -73,6 +76,10 @@ public final class JdbcRepositories {
 
     public RepairCommentRepository repairComments() {
         return repairComments;
+    }
+
+    public RepairCostItemRepository repairCostItems() {
+        return repairCostItems;
     }
 
     public CatalogRepository catalog() {

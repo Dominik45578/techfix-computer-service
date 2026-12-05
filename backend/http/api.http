@@ -117,59 +117,110 @@ Content-Type: application/json
   "duration": "1 dzień"
 }
 
-### ---------- Panel admina / technika ----------
+### ---------- Panel technika: zgłoszenia ----------
+### Kolejność bloków to jeden przebieg: klient zgłasza, technik przejmuje, prowadzi i rozlicza.
 
-### Wszystkie zgłoszenia
-GET {{host}}/api/admin/repair-requests
+### Kolejka do przejęcia (zakładka „Zgłoszenia”)
+GET {{host}}/api/admin/repair-requests?view=available
 Authorization: Bearer {{token}}
 
-### Tylko nowe
-GET {{host}}/api/admin/repair-requests?status=NEW
+### Moje w realizacji (zakładka „Moje zgłoszenia”)
+GET {{host}}/api/admin/repair-requests?view=mine
 Authorization: Bearer {{token}}
 
-### Tylko w naprawie
+### Moja historia napraw
+GET {{host}}/api/admin/repair-requests?view=history
+Authorization: Bearer {{token}}
+
+### Wszystkie, zawężone filtrami (status, serviceId, dateFrom, dateTo)
+GET {{host}}/api/admin/repair-requests?status=pending&dateFrom=2026-11-10&dateTo=2026-11-17
+Authorization: Bearer {{token}}
+
+### Zły widok albo status w nazwie z backendu -> 400
 GET {{host}}/api/admin/repair-requests?status=IN_REPAIR
 Authorization: Bearer {{token}}
 
-### Szczegóły zgłoszenia z komentarzami (zakończone, 3 komentarze)
+### Szczegóły zakończonego zgłoszenia (notatki od najnowszych, koszt 450 zł)
 GET {{host}}/api/admin/repair-requests/1045
 Authorization: Bearer {{token}}
 
-### Zmiana statusu NEW -> ACCEPTED (dozwolone: NEW -> ACCEPTED | REJECTED | CANCELLED)
+### Przejęcie zgłoszenia z kolejki (pending -> accepted, technik = zalogowany)
+POST {{host}}/api/admin/repair-requests/1001/claim
+Authorization: Bearer {{token}}
+
+### Niedozwolone przejście accepted -> completed -> 409
 PUT {{host}}/api/admin/repair-requests/1001/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "status": "ACCEPTED"
+  "status": "completed"
 }
 
-### Niedozwolone przejście ACCEPTED -> COMPLETED -> 409
+### accepted -> in_progress
 PUT {{host}}/api/admin/repair-requests/1001/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "status": "COMPLETED"
+  "status": "in_progress"
 }
 
-### Zlecenie zakończone nie wraca -> 409
+### Notatka serwisanta
+POST {{host}}/api/admin/repair-requests/1001/notes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "content": "Wstępna diagnostyka wykazała uszkodzone gniazdo zasilania."
+}
+
+### Zakończenie bez rozliczenia -> 409
+PUT {{host}}/api/admin/repair-requests/1001/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "completed"
+}
+
+### Rozliczenie (backend liczy sumę i dopisuje notatkę „settlement”)
+POST {{host}}/api/admin/repair-requests/1001/settlement
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "name": "Gniazdo zasilania", "quantity": 1, "unitPrice": 45.90 },
+    { "name": "Robocizna", "quantity": 2, "unitPrice": 60 }
+  ]
+}
+
+### in_progress -> completed
+PUT {{host}}/api/admin/repair-requests/1001/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "completed"
+}
+
+### Zakończone nie wraca -> 409
 PUT {{host}}/api/admin/repair-requests/1045/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "status": "IN_REPAIR"
+  "status": "in_progress"
 }
 
-### Dodanie komentarza
-POST {{host}}/api/admin/repair-requests/1001/comments
+### Odrzucenie zgłoszenia z kolejki
+PUT {{host}}/api/admin/repair-requests/1002/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "kind": "MESSAGE",
-  "content": "Zgłoszenie przyjęte, zaczynam diagnostykę."
+  "status": "rejected"
 }
 
 ### Bez tokenu -> 401/403
@@ -197,13 +248,36 @@ Content-Type: application/json
 GET {{host}}/api/me/repair-requests
 Authorization: Bearer {{token}}
 
-### Nowe zgłoszenie (deviceCategoryId: 1 = Laptop)
+### Nowe zgłoszenie z formularza usługi (issueType = jeden z zakresów usługi)
 POST {{host}}/api/me/repair-requests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "deviceCategoryId": 1,
-  "deviceName": "Dell Inspiron 15",
-  "problemDescription": "Laptop nie uruchamia się po podłączeniu ładowarki."
+  "serviceId": {{serviceId}},
+  "issueType": "Diagnoza i identyfikacja usterki",
+  "device": "Dell Inspiron 15",
+  "description": "Laptop nie uruchamia się po podłączeniu ładowarki."
+}
+
+> {% client.global.set("myRepairId", response.body.id); %}
+
+### Moje zgłoszenie
+GET {{host}}/api/me/repair-requests/{{myRepairId}}
+Authorization: Bearer {{token}}
+
+### Rezygnacja, dopóki technik nie przejął
+POST {{host}}/api/me/repair-requests/{{myRepairId}}/cancel
+Authorization: Bearer {{token}}
+
+### Zakres spoza usługi -> 400
+POST {{host}}/api/me/repair-requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "serviceId": {{serviceId}},
+  "issueType": "Zakres, którego nie ma",
+  "device": "Dell Inspiron 15",
+  "description": "Laptop nie uruchamia się po podłączeniu ładowarki."
 }

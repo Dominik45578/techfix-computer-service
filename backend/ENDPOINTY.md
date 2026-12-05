@@ -1,6 +1,6 @@
 # Kontrakt API backendu
 
-Opis tego, co backend robi dzisiaj na branchu `port/ticket-service`. Nie trzeba zaglądać do servletów ani do frontu.
+Opis tego, co backend robi dzisiaj. Nie trzeba zaglądać do servletów ani do frontu.
 
 Przy każdej grupie jest znacznik:
 
@@ -15,7 +15,7 @@ Przy każdej grupie jest znacznik:
 - Token: po logowaniu dostajesz `accessToken` (ważny 3 minuty). Wysyłaj go w nagłówku `Authorization: Bearer <accessToken>`.
 - Refresh token siedzi w ciasteczku `refresh_token` (HttpOnly, SameSite=Strict, ścieżka `/api/auth`). Front nie widzi go w JS. Żądania do `/api/auth/*` muszą iść z `credentials: "include"`.
 - Roli nie czytaj z JWT, tylko z `GET /api/me`. Rola w JSON to `user` albo `admin`.
-- Daty: `LocalDate` jako `"2000-05-17"`, data z godziną jako `"2026-11-24T10:15:30"` (czas UTC, bez znaku strefy).
+- Daty: `LocalDate` jako `"2000-05-17"`, data z godziną jako `"2026-11-24T10:15:30"` (czas UTC, bez znaku strefy; wyjątek to notatki zgłoszeń, które mają `Z`).
 - Pole `null` oznacza brak wartości (np. telefon).
 
 ### Błędy
@@ -30,9 +30,9 @@ Każdy błąd ma ten sam kształt, a `message` można pokazać użytkownikowi:
 |---|---|
 | 400 | zły JSON, brak wymaganego pola, nie przeszła walidacja, zły parametr w adresie |
 | 401 | brak tokenu, token zły lub wygasły, zły login albo hasło, wygasła sesja przy refresh |
-| 403 | zalogowany, ale bez roli `admin` |
+| 403 | zalogowany, ale bez roli `admin`; technik zmienia zgłoszenie prowadzone przez innego technika |
 | 404 | brak zasobu albo id w adresie nie jest dodatnią liczbą |
-| 409 | e-mail zajęty, niedozwolone przejście statusu zgłoszenia |
+| 409 | e-mail zajęty, niedozwolone przejście statusu, zgłoszenie przejęte już przez kogoś innego, drugie rozliczenie |
 | 413 | za duże zdjęcie usługi |
 | 501 | reset hasła (jeszcze nie zrobiony) |
 | 500 | błąd serwera |
@@ -197,69 +197,120 @@ Odpowiedź 200: nowe tokeny i rola jak przy logowaniu. Wszystkie inne sesje są 
 
 ---
 
-## Zgłoszenia napraw (NIE PODŁĄCZAĆ)
+## Zgłoszenia napraw (GOTOWE)
 
-Endpointy działają, ale kształt danych różni się od `ticket.json` i formularza usługi. Poniżej stan faktyczny.
+Kształt danych jest taki jak w `public/data/ticket.json` i w `Reports.jsx`, więc front podmienia tylko źródło danych w `ticketService.js`.
 
-### Statusy
+### Cykl życia
 
-`NEW`, `ACCEPTED`, `IN_REPAIR`, `COMPLETED`, `CANCELLED`, `REJECTED` (wielkimi literami, tak jak w enumie). Front używa dziś `pending`, `accepted`, `in_progress`, `completed`.
+| Status | Znaczenie |
+|---|---|
+| `pending` | nowe, czeka w kolejce na technika |
+| `accepted` | technik przejął zgłoszenie |
+| `in_progress` | w trakcie realizacji |
+| `completed` | zakończone (wymaga wcześniejszego rozliczenia) |
+| `cancelled` | anulowane przez klienta (przed przejęciem) albo technika |
+| `rejected` | odrzucone z kolejki przez technika |
 
-Dozwolone przejścia: `NEW` do `ACCEPTED`, `REJECTED` albo `CANCELLED`. `ACCEPTED` do `IN_REPAIR` albo `CANCELLED`. `IN_REPAIR` do `COMPLETED` albo `CANCELLED`. Z `COMPLETED`, `CANCELLED` i `REJECTED` nie ma wyjścia. Ustawienie tego samego statusu to nie błąd (200 bez zmian).
+Przejścia: `pending` do `accepted` (to jest przejęcie), `rejected` albo `cancelled`. `accepted` do `in_progress` albo `cancelled`. `in_progress` do `completed` albo `cancelled`. Z `completed`, `cancelled` i `rejected` nie ma wyjścia. Ustawienie tego samego statusu to nie błąd (200 bez zmian). Niedozwolone przejście daje 409 z listą dozwolonych statusów w `message`.
 
-### Kształt zgłoszenia
+Zasady:
 
-```json
-{
-  "id": 1001,
-  "userId": 15,
-  "deviceCategoryId": 1,
-  "deviceName": "Dell Inspiron 15",
-  "problemDescription": "Laptop nie uruchamia się po podłączeniu ładowarki.",
-  "status": "NEW",
-  "createdAt": "2026-11-24T10:15:30",
-  "updatedAt": "2026-11-24T10:15:30"
-}
-```
-
-Brakuje pól, których front używa: nazwa usługi, `scope`, `image`, technik, `completedAt`, dane klienta, koszt całkowity.
+- Przejęte zgłoszenie zmienia tylko technik, który je przejął (inny dostaje 403).
+- Zgłoszenie z kolejki może odrzucić każdy technik.
+- Notatki i rozliczenie można dodać tylko w `accepted` i `in_progress`.
+- Rozliczenie dodaje się raz. Bez niego nie da się zakończyć zgłoszenia (409).
+- Gdy dwóch techników przejmuje to samo zgłoszenie naraz, drugi dostaje 409 „Zgłoszenie przejął już inny technik”.
 
 ### Dla klienta (wymaga tokenu)
 
-- `GET /api/me/repair-requests`: lista własnych zgłoszeń, od najnowszych.
-- `GET /api/me/repair-requests/{id}`: szczegóły z komentarzami. Cudze zgłoszenie daje 404.
-- `POST /api/me/repair-requests`: nowe zgłoszenie, odpowiedź 201.
+| Metoda i adres | Opis | Odpowiedź |
+|---|---|---|
+| `GET /api/me/repair-requests` | moje zgłoszenia, od najnowszych | 200, lista zgłoszeń klienta |
+| `GET /api/me/repair-requests/{id}` | jedno zgłoszenie (cudze daje 404) | 200, zgłoszenie klienta |
+| `POST /api/me/repair-requests` | nowe zgłoszenie z formularza usługi | 201, zgłoszenie klienta |
+| `POST /api/me/repair-requests/{id}/cancel` | rezygnacja, dopóki technik nie przejął | 200, zgłoszenie klienta; 409 po przejęciu |
+
+Nowe zgłoszenie to dokładnie obiekt `request` z `ServiceOrderForm.jsx`:
 
 ```json
-{ "deviceCategoryId": 1, "deviceName": "Dell Inspiron 15", "problemDescription": "Opis usterki" }
+{ "serviceId": 5, "issueType": "Diagnoza i identyfikacja usterki", "device": "Dell Inspiron 15", "description": "Laptop nie uruchamia się po podłączeniu ładowarki." }
 ```
 
-Wszystkie trzy pola są wymagane. `deviceName` do 100 znaków, `problemDescription` do 2000. Nieistniejąca `deviceCategoryId` daje 400. Formularz usługi wysyła dziś `serviceId`, `issueType`, `device`, `description`, a backend tych pól nie przyjmuje.
+`issueType` musi być jednym z `scope` usługi, usługa musi być aktywna. `device` do 100 znaków, `description` od 10 do 2000.
 
-### Dla admina (rola `admin`)
+Zgłoszenie klienta (pola z `Reports.jsx` plus usługa, zakres, zakończenie i koszt):
 
-- `GET /api/admin/repair-requests`: wszystkie zgłoszenia, od najnowszych. Opcjonalnie `?status=NEW` (wielkość liter bez znaczenia, zły status daje 400).
-- `GET /api/admin/repair-requests/{id}`: szczegóły z komentarzami.
-- `PUT /api/admin/repair-requests/{id}/status`: body `{ "status": "ACCEPTED" }`. Odpowiedź 200 to zgłoszenie. Niedozwolone przejście daje 409. Zmiana statusu nie przypisuje technika.
-- `POST /api/admin/repair-requests/{id}/comments`: body `{ "kind": "MESSAGE", "content": "Tekst" }`, `kind` to `MESSAGE` albo `QUOTE`. Treść do 2000 znaków. Odpowiedź 201.
+```json
+{
+  "id": 1052,
+  "title": "Diagnoza i identyfikacja usterki",
+  "service": "Naprawa komputerów stacjonarnych",
+  "scope": "Diagnoza i identyfikacja usterki",
+  "device": "Dell Inspiron 15",
+  "description": "Laptop nie uruchamia się po podłączeniu ładowarki.",
+  "createdAt": "2026-12-04",
+  "status": "pending",
+  "technician": null,
+  "completedAt": null,
+  "totalCost": null
+}
+```
 
-Szczegóły zgłoszenia to kształt zgłoszenia plus lista komentarzy:
+### Dla technika (rola `admin`)
+
+| Metoda i adres | Opis | Odpowiedź |
+|---|---|---|
+| `GET /api/admin/repair-requests?view=available` | zakładka „Zgłoszenia”: `pending` bez technika | 200, lista zgłoszeń |
+| `GET /api/admin/repair-requests?view=mine` | zakładka „Moje zgłoszenia”: moje `accepted` i `in_progress` | 200, lista zgłoszeń |
+| `GET /api/admin/repair-requests?view=history` | zakładka „Historia napraw”: moje `completed` | 200, lista zgłoszeń |
+| `GET /api/admin/repair-requests` | wszystkie (`view=all`) | 200, lista zgłoszeń |
+| `GET /api/admin/repair-requests/{id}` | szczegóły | 200, zgłoszenie |
+| `POST /api/admin/repair-requests/{id}/claim` | „Przejmij zgłoszenie” | 200, zgłoszenie |
+| `PUT /api/admin/repair-requests/{id}/status` | body `{ "status": "in_progress" }` | 200, zgłoszenie |
+| `POST /api/admin/repair-requests/{id}/notes` | body `{ "content": "Tekst" }`, do 2000 znaków | 201, notatka |
+| `POST /api/admin/repair-requests/{id}/settlement` | końcowe rozliczenie, body niżej | 201, zgłoszenie |
+
+Listy są od najnowszych. Wszystkie widoki przyjmują też filtry, które się łączą: `status` (np. `in_progress`), `serviceId`, `dateFrom` i `dateTo` (`RRRR-MM-DD`, data utworzenia, włącznie). Front może dalej filtrować u siebie, `filterTickets` dostaje te same pola.
+
+Rozliczenie to pozycje z `RepairCost.jsx`. Sumę i notatkę z zestawieniem (`type: "settlement"`) wylicza backend, więc front nie skleja już tekstu:
+
+```json
+{ "items": [ { "name": "Gniazdo", "quantity": 1, "unitPrice": 45.90 }, { "name": "Robocizna", "quantity": 2, "unitPrice": 60 } ] }
+```
+
+Od 1 do 50 pozycji, nazwa do 100 znaków, ilość od 1 do 1000, cena od 0 do 1 000 000 z najwyżej dwoma miejscami po przecinku. Liczby mogą przyjść jako tekst z inputa (`"45.90"`).
+
+Zgłoszenie (kształt z `ticket.json`):
 
 ```json
 {
   "id": 1045,
-  "...": "pola jak wyżej",
-  "comments": [
-    { "id": 1, "authorId": 3, "kind": "MESSAGE", "content": "Zgłoszenie przyjęte.", "createdAt": "2026-11-24T11:00:00" }
-  ]
+  "device": "HP Pavilion 15",
+  "image": "/images/services/img2.png",
+  "service": "Naprawa laptopów i notebooków",
+  "scope": "Wymiana uszkodzonej matrycy",
+  "createdAt": "2026-11-08",
+  "status": "completed",
+  "technicianId": 3,
+  "technician": "Jan Kowalski",
+  "completedAt": "2026-11-11",
+  "customer": { "id": 12, "firstName": "Adam", "lastName": "Kamiński", "email": "adam.kaminski@example.com", "phone": "000000006" },
+  "updatedAt": "2026-11-11",
+  "userNote": "Proszę o kontakt przed rozpoczęciem naprawy w celu ustalenia kosztów.",
+  "technicianNotes": [
+    { "id": 10453, "type": "settlement", "content": "Końcowe rozliczenie naprawy: ...", "technicianId": 3, "technician": "Jan Kowalski", "createdAt": "2026-11-11T13:30:00Z" }
+  ],
+  "totalCost": 450.00
 }
 ```
 
----
+`technicianNotes` są od najnowszych, `type` to `note` albo `settlement`. `createdAt` notatki ma strefę (`Z`), więc `new Date(...)` pokaże czas lokalny. `totalCost` jest `null`, dopóki nie ma rozliczenia.
 
-## Do uzgodnienia z frontem
+### Co zmienić na froncie
 
-1. Statusy zgłoszeń: zostają wielkie litery z backendu czy mapowanie na `pending`, `accepted`, `in_progress`, `completed`.
-2. Kształt zgłoszenia: które pola z `ticket.json` backend ma dodać (usługa, zakres, klient, technik, koszt).
-3. Tworzenie zgłoszenia: front wysyła `serviceId` i zakres, backend ma je przyjąć zamiast `deviceCategoryId`.
-4. Przypisanie technika przy przyjęciu zgłoszenia i filtry "dostępne", "moje", "historia".
+- `ticketService.js`: `getAvailableTickets`, `getMyTickets`, `getRepairHistory` i `getTicketById` wołają odpowiednio `?view=available`, `?view=mine`, `?view=history` i `/{id}` zamiast filtrować `ticket.json`.
+- `TicketDetails.jsx`: `currentTechnicianId` brać z `GET /api/me` (`id`), `handleClaim` woła `/claim` i podmienia zgłoszenie na odpowiedź.
+- `TechnicalSection.jsx`: status przez `PUT /status`, notatka przez `POST /notes` (odpowiedź dopisać na początek `technicianNotes`), rozliczenie przez `POST /settlement` z samymi `items` i podmiana zgłoszenia na odpowiedź.
+- `ServiceOrderForm.jsx`: `request` wysłać na `POST /api/me/repair-requests` zamiast `console.log`.
+- `Reports.jsx`: `exampleReports` zastąpić `GET /api/me/repair-requests`.
