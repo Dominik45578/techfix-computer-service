@@ -6,6 +6,7 @@ import pk.wieik.ti.repository.EventRepository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 
 import static pk.wieik.ti.repository.jdbc.SqlTypes.*;
 
@@ -13,6 +14,17 @@ final class JdbcEventRepository extends JdbcRepository<Event> implements EventRe
 
     JdbcEventRepository(Jdbc jdbc) {
         super(jdbc, "events", JdbcEventRepository::map);
+    }
+
+    @Override
+    public List<Event> findPending(int limit) {
+        return findWhere("processed_at IS NULL ORDER BY id LIMIT ?", limit);
+    }
+
+    @Override
+    public boolean existsNewerPending(EventType type, long referenceId, long afterId) {
+        return countWhere("type = ? AND reference_id = ? AND id > ? AND processed_at IS NULL",
+                toDb(type), referenceId, afterId) > 0;
     }
 
     @Override
