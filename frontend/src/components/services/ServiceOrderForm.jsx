@@ -1,5 +1,9 @@
 import { useState } from "react";
-import {ClipboardPlus, ArrowRight, ShieldCheck} from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import {ClipboardPlus, ShieldCheck} from "lucide-react";
+
+import { useAuth } from "../../context/AuthContext.jsx";
+import { createReport } from "../../services/ticketService.js";
 
 import Button from "../common/Button.jsx";
 import TextArea from "../common/TextArea.jsx";
@@ -12,9 +16,25 @@ export default function ServiceOrderForm({service, selectedScope,setSelectedScop
     const [description, setDescription] = useState("");
     const [submitted, setSubmitted] = useState(false);
     const [device, setDevice] = useState("");
+    const [error, setError] = useState("");
+    const [sending, setSending] = useState(false);
 
-    function handleSubmit(event) {
+    const { isLoggedIn } = useAuth();
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    function goToLogin() {
+        navigate("/login", { state: { from: location } });
+    }
+
+    async function handleSubmit(event) {
         event.preventDefault();
+        setError("");
+
+        if (!isLoggedIn) {
+            goToLogin();
+            return;
+        }
 
         const request = {
             serviceId: service.id,
@@ -28,11 +48,23 @@ export default function ServiceOrderForm({service, selectedScope,setSelectedScop
             !request.device ||
             request.description.length < 10
         ) {
+            setError("Wybierz zakres, podaj urządzenie i opisz problem (min. 10 znaków).");
             return;
         }
 
-        console.log("Zgłoszenie:", request);
-        setSubmitted(true);
+        setSending(true);
+
+        try {
+            await createReport(request);
+            setSubmitted(true);
+            setSelectedScope("");
+            setDevice("");
+            setDescription("");
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setSending(false);
+        }
     }
 
     return (
@@ -98,11 +130,20 @@ export default function ServiceOrderForm({service, selectedScope,setSelectedScop
                 />
 
                 <div className="order-form-submit">
-                    <Button
-                        text="Zgłoś usterkę"
-                        variant="primary"
-                        type="submit"
-                    />
+                    {isLoggedIn ? (
+                        <Button
+                            text={sending ? "Wysyłanie..." : "Zgłoś usterkę"}
+                            variant="primary"
+                            type="submit"
+                            disabled={sending}
+                        />
+                    ) : (
+                        <Button
+                            text="Zaloguj się, aby zgłosić"
+                            variant="primary"
+                            onClick={goToLogin}
+                        />
+                    )}
                 </div>
 
                 <div className="order-form-note">
@@ -113,10 +154,16 @@ export default function ServiceOrderForm({service, selectedScope,setSelectedScop
                     </span>
                 </div>
 
+                {error && (
+                    <p className="action-error" role="alert">
+                        {error}
+                    </p>
+                )}
+
                 {submitted && (
                     <p className="order-form-message" role="status">
-                        Formularz został poprawnie wypełniony.
-                        Zgłoszenie nie zostało jeszcze wysłane.
+                        Zgłoszenie zostało wysłane. Jego status sprawdzisz
+                        w zakładce „Moje zgłoszenia” na koncie.
                     </p>
                 )}
             </form>

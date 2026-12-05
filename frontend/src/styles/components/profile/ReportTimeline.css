@@ -42,8 +42,13 @@
     z-index: 0;
 }
 
-/* Oczekujące → W trakcie */
+/* Oczekujące → Przyjęte */
 .timeline-step.timeline-status-pending.done::after {
+    background-color: #0d9488;
+}
+
+/* Przyjęte → W trakcie */
+.timeline-step.timeline-status-accepted.done::after {
     background-color: #3b82f6;
 }
 
@@ -77,6 +82,23 @@
 .timeline-step.timeline-status-pending.done,
 .timeline-step.timeline-status-pending.current {
     color: #f59e0b;
+}
+
+/* Przyjęte - morski */
+
+.timeline-step.timeline-status-accepted.done .timeline-dot,
+.timeline-step.timeline-status-accepted.current .timeline-dot {
+    background-color: #0d9488;
+    border-color: #0d9488;
+}
+
+.timeline-step.timeline-status-accepted.done,
+.timeline-step.timeline-status-accepted.current {
+    color: #0d9488;
+}
+
+.timeline-step.timeline-status-accepted.current .timeline-dot {
+    box-shadow: 0 0 0 5px #ccfbf1;
 }
 
 /* W trakcie - niebieski */

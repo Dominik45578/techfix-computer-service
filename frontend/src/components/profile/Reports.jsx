@@ -1,46 +1,47 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ReportCard from "./ReportCard.jsx";
 import ReportDetails from "./ReportDetails.jsx";
+import { cancelReport, getMyReports } from "../../services/ticketService.js";
 
 import "../../styles/components/profile/Report.css";
 
-const exampleReports = [
-    {
-        id: 1042,
-        title: "Laptop nie uruchamia się",
-        device: "Dell Inspiron 15",
-        description: "Laptop nie reaguje na przycisk zasilania. Po podłączeniu ładowarki nie świeci się żadna kontrolka.",
-        createdAt: "2026-11-15",
-        status: "in_progress",
-        technician: "Jan Kowalski"
-    },
-    {
-        id: 1038,
-        title: "Wymiana dysku SSD",
-        device: "Lenovo ThinkPad T480",
-        description: "Chciałbym wymienić obecny dysk na SSD o większej pojemności.",
-        createdAt: "2026-11-10",
-        status: "pending",
-        technician: null
-    },
-    {
-        id: 1025,
-        title: "Czyszczenie układu chłodzenia",
-        device: "ASUS TUF Gaming",
-        description: "Laptop mocno się nagrzewa i głośno pracuje podczas użytkowania.",
-        createdAt: "2026-10-28",
-        status: "completed",
-        technician: "Anna Nowak"
+function countLabel(count) {
+    if (count === 1) return "1 zgłoszenie";
+
+    const lastDigit = count % 10;
+    const lastTwo = count % 100;
+
+    if (lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14)) {
+        return `${count} zgłoszenia`;
     }
-];
+
+    return `${count} zgłoszeń`;
+}
 
 export default function Reports() {
-    const [reports] = useState(exampleReports);
+    const [reports, setReports] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
     const [selectedReportId, setSelectedReportId] = useState(null);
+
+    useEffect(() => {
+        getMyReports()
+            .then(data => setReports(data))
+            .catch(error => setError(error.message))
+            .finally(() => setLoading(false));
+    }, []);
 
     const selectedReport = reports.find(
         report => report.id === selectedReportId
     );
+
+    async function handleCancel(id) {
+        const updated = await cancelReport(id);
+
+        setReports(prev =>
+            prev.map(report => report.id === id ? updated : report)
+        );
+    }
 
     return (
         <div className="reports-content">
@@ -51,9 +52,19 @@ export default function Reports() {
                 </div>
 
                 <span className="reports-count">
-                    {reports.length} zgłoszenia
+                    {countLabel(reports.length)}
                 </span>
             </div>
+
+            {loading && <p>Ładowanie zgłoszeń...</p>}
+
+            {error && (
+                <p className="action-error" role="alert">{error}</p>
+            )}
+
+            {!loading && !error && reports.length === 0 && (
+                <p>Nie masz jeszcze żadnych zgłoszeń. Zgłoszenie wyślesz ze strony wybranej usługi.</p>
+            )}
 
             <div className={`reports-layout ${selectedReport ? "has-selection" : ""}`}>
                 <div className="reports-list">
@@ -69,7 +80,9 @@ export default function Reports() {
 
                 {selectedReport && (
                     <ReportDetails
+                        key={selectedReport.id}
                         report={selectedReport}
+                        onCancel={handleCancel}
                         onClose={() => setSelectedReportId(null)}
                     />
                 )}

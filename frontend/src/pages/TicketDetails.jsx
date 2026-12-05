@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { getTicketById } from "../services/ticketService.js";
+import { claimTicket, getTicketById } from "../services/ticketService.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import TicketInformation from "../components/tickets/details/TicketInformation.jsx";
 import TicketCustomer from "../components/tickets/details/TicketCustomer.jsx";
 import TicketNote from "../components/tickets/details/TicketNote.jsx";
@@ -17,6 +18,10 @@ export function TicketDetails() {
     const [ticket, setTicket] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [claimError, setClaimError] = useState("");
+    const [claiming, setClaiming] = useState(false);
+
+    const { user } = useAuth();
 
     useEffect(() => {
         setLoading(true);
@@ -28,7 +33,7 @@ export function TicketDetails() {
             .finally(() => setLoading(false));
     }, [id]);
 
-    const currentTechnicianId = 1;
+    const currentTechnicianId = user?.id;
 
     const isAssigned = ticket?.technicianId != null;
 
@@ -44,16 +49,23 @@ export function TicketDetails() {
     const canViewHistory = isMyTicket
         && ticket.status === "completed";
 
-    const handleClaim = () => {
-        if (!canClaim) return;
+    const handleClaim = async () => {
+        if (!canClaim || claiming) return;
 
-        setTicket(prev => ({
-            ...prev,
-            technicianId: currentTechnicianId,
-            technician: "Jan Kowalski",
-            status: "accepted",
-            updatedAt: new Date().toISOString().slice(0, 10)
-        }));
+        setClaimError("");
+        setClaiming(true);
+
+        try {
+            setTicket(await claimTicket(ticket.id));
+        } catch (error) {
+            setClaimError(error.message);
+
+            if (error.status === 409) {
+                getTicketById(id).then(setTicket).catch(() => {});
+            }
+        } finally {
+            setClaiming(false);
+        }
     };
 
     return (
@@ -74,12 +86,17 @@ export function TicketDetails() {
 
                     {!loading && !error && canClaim && (
                         <Button
-                            text="Przyjmij zgłoszenie"
+                            text={claiming ? "Przejmowanie..." : "Przyjmij zgłoszenie"}
                             variant="primary"
                             onClick={handleClaim}
+                            disabled={claiming}
                         />
                     )}
                 </header>
+
+                {claimError && (
+                    <p className="action-error" role="alert">{claimError}</p>
+                )}
 
                 {loading && <p>Ładowanie zgłoszenia...</p>}
 

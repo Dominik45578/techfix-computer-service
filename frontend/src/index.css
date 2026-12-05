@@ -83,3 +83,11 @@ button,
 input {
   font: inherit;
 }
+
+.action-error {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--alert-light);
+  color: var(--alert-primary);
+  font-size: 14px;
+}

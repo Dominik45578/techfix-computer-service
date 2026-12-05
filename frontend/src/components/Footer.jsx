@@ -27,8 +27,8 @@ export default function Footer() {
                     <h3>Przydatne linki</h3>
 
                     <Link to="/">Strona główna</Link>
-                    <Link to="/services">Nasze usługi</Link>
-                    <Link to="/report">Zgłoś usterkę</Link>
+                    <Link to="/#services">Nasze usługi</Link>
+                    <Link to="/#services">Zgłoś usterkę</Link>
                 </div>
 
                 <div className="footer-column">

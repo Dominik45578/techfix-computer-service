@@ -30,7 +30,7 @@ export default function Hero() {
                     <Button
                         text="Zgłoś usterkę"
                         variant="outline"
-                        onClick={() => navigate("/report")}
+                        onClick={() => navigate("/#services")}
                     />
                 </div>
             </div>

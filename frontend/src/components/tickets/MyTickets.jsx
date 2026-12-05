@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { getMyTickets } from "../../services/ticketService.js";
+import { changeTicketStatus, getMyTickets } from "../../services/ticketService.js";
 import { filterTickets } from "../../utils/ticketUtils.js";
 import TicketsLayout from "../../layouts/TicketLayout.jsx";
 import TicketCard from "./TicketCard.jsx";
@@ -19,6 +19,7 @@ export default function MyTickets() {
     const [tickets, setTickets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [actionError, setActionError] = useState("");
     const [filters, setFilters] = useState(initialFilters);
 
     const [searchParams, setSearchParams] = useSearchParams();
@@ -62,18 +63,24 @@ export default function MyTickets() {
         navigate(`/tickets/${id}`);
     };
 
-    const handleStatusChange = (id, status) => {
-        setTickets(prev =>
-            prev
-                .map(ticket =>
-                    ticket.id === id
-                        ? { ...ticket, status }
-                        : ticket
-                )
-                .filter(ticket =>
-                    ticket.status !== "completed"
-                )
-        );
+    const handleStatusChange = async (id, status) => {
+        setActionError("");
+
+        try {
+            const updated = await changeTicketStatus(id, status);
+
+            setTickets(prev =>
+                prev
+                    .map(ticket =>
+                        ticket.id === id ? updated : ticket
+                    )
+                    .filter(ticket =>
+                        ["accepted", "in_progress"].includes(ticket.status)
+                    )
+            );
+        } catch (error) {
+            setActionError(error.message);
+        }
     };
 
     const handlePageChange = (page) => {
@@ -115,6 +122,10 @@ export default function MyTickets() {
             {loading && <p>Ładowanie zgłoszeń...</p>}
 
             {error && <p>{error}</p>}
+
+            {actionError && (
+                <p className="action-error" role="alert">{actionError}</p>
+            )}
 
             {pageTickets.map(ticket => (
                 <TicketCard
