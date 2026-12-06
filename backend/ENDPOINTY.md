@@ -34,7 +34,6 @@ Każdy błąd ma ten sam kształt, a `message` można pokazać użytkownikowi:
 | 404 | brak zasobu albo id w adresie nie jest dodatnią liczbą |
 | 409 | e-mail zajęty, niedozwolone przejście statusu, zgłoszenie przejęte już przez kogoś innego, drugie rozliczenie |
 | 413 | za duże zdjęcie usługi |
-| 501 | reset hasła (jeszcze nie zrobiony) |
 | 500 | błąd serwera |
 
 ---
@@ -144,9 +143,21 @@ Bez body, backend czyta ciasteczko. Odpowiedź 200 jak przy logowaniu (nowy `acc
 
 Bez body. Odpowiedź 204, ciasteczko jest usuwane, refresh token unieważniony. Działa też bez zalogowania.
 
-### POST /api/auth/forgot-password i /api/auth/reset-password (NIE PODŁĄCZAĆ)
+### POST /api/auth/forgot-password (GOTOWE)
 
-Zawsze 501 "Reset hasła nie jest jeszcze dostępny".
+Publiczny. `{ "email": "jan@example.com" }`
+
+Odpowiedź 202 `{ "message": "Jeśli konto o podanym adresie e-mail istnieje, wysłaliśmy instrukcję resetowania hasła." }`, także dla nieistniejącego konta. Mail z linkiem `/reset-password?token=...&email=...` (względem `APP_URL`) wysyła scheduler powiadomień. Link działa godzinę, jest jednorazowy, a nowa prośba unieważnia poprzedni link. Zły format e-maila daje 400.
+
+### POST /api/auth/reset-password (GOTOWE)
+
+Publiczny.
+
+```json
+{ "token": "z linku", "email": "z linku", "password": "NoweHaslo123!", "confirmPassword": "NoweHaslo123!" }
+```
+
+Wymagane: `token`, `password`. `email` i `confirmPassword` są opcjonalne, ale jeśli są, muszą się zgadzać. Odpowiedź 200 `{ "message": "Hasło zostało zresetowane. Możesz się teraz zalogować." }`. Wszystkie sesje użytkownika są unieważniane, a ciasteczko `refresh_token` czyszczone. Zły, zużyty albo wygasły token daje 400 "Link do resetowania hasła jest nieprawidłowy lub wygasł".
 
 ### GET /api/me (GOTOWE)
 
