@@ -17,19 +17,8 @@ export default function Hero() {
 
                 <div className="home-hero-actions">
                     <Button
-                        text="Przeglądaj części"
-                        variant="primary"
-                        onClick={() =>
-                            document.getElementById("services")?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "start"
-                            })
-                        }
-                    />
-
-                    <Button
                         text="Zgłoś usterkę"
-                        variant="outline"
+                        variant="primary"
                         onClick={() => navigate("/#services")}
                     />
                 </div>
