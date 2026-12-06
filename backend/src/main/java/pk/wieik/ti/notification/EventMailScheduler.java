@@ -3,6 +3,7 @@ package pk.wieik.ti.notification;
 import pk.wieik.ti.repository.EventRepository;
 import pk.wieik.ti.repository.RepairRepository;
 import pk.wieik.ti.repository.UserRepository;
+import pk.wieik.ti.security.token.PasswordResetTokenService;
 
 import java.util.Optional;
 import java.util.concurrent.Executors;
@@ -32,9 +33,10 @@ public final class EventMailScheduler implements AutoCloseable {
 
     /** Pusty, gdy nie ustawiono SMTP_HOST: zdarzenia czekają wtedy w bazie. */
     public static Optional<EventMailScheduler> startIfConfigured(EventRepository events, UserRepository users,
-                                                                 RepairRepository repairs) {
+                                                                 RepairRepository repairs,
+                                                                 PasswordResetTokenService passwordResetTokens) {
         return MailConfig.fromEnvironment().map(config -> new EventMailScheduler(
-                new EventMailProcessor(events, users, repairs, new SmtpMailSender(config)),
+                new EventMailProcessor(events, users, repairs, passwordResetTokens, new SmtpMailSender(config)),
                 "SMTP " + config.host() + ":" + config.port()));
     }
 

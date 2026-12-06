@@ -27,6 +27,11 @@ final class JdbcEventRepository extends JdbcRepository<Event> implements EventRe
     }
 
     @Override
+    public boolean existsNewerForUser(EventType type, long userId, long afterId) {
+        return countWhere("type = ? AND user_id = ? AND id > ?", toDb(type), userId, afterId) > 0;
+    }
+
+    @Override
     public Event insert(Event event) {
         long id = jdbc.insert("""
                 INSERT INTO events (type, user_id, reference_id, created_at)

@@ -33,7 +33,7 @@ public class AppListener implements ServletContextListener {
             createFirstAdminIfConfigured(context, servletContext);
 
             SecurityFilters.register(servletContext, context.accessTokens());
-            startMailScheduler(repositories, servletContext);
+            startMailScheduler(repositories, context, servletContext);
         } catch (Exception e) {
             contextDestroyed(event);
             throw new IllegalStateException("Nie można zainicjalizować bazy SQLite", e);
@@ -54,9 +54,10 @@ public class AppListener implements ServletContextListener {
         deregisterJdbcDrivers(event.getServletContext());
     }
 
-    private void startMailScheduler(JdbcRepositories repositories, ServletContext servletContext) {
+    private void startMailScheduler(JdbcRepositories repositories, AppContext context, ServletContext servletContext) {
         mailScheduler = EventMailScheduler.startIfConfigured(
-                repositories.events(), repositories.users(), repositories.repairs()).orElse(null);
+                repositories.events(), repositories.users(), repositories.repairs(),
+                context.passwordResetTokens()).orElse(null);
         String status = mailScheduler == null ? "wyłączone (brak SMTP_HOST)" : mailScheduler.description();
         servletContext.log("Powiadomienia e-mail: " + status);
         System.out.println("Powiadomienia e-mail: " + status);

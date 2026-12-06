@@ -7,8 +7,10 @@ import pk.wieik.ti.model.User;
 import pk.wieik.ti.repository.EventRepository;
 import pk.wieik.ti.repository.RepairRepository;
 import pk.wieik.ti.repository.UserRepository;
+import pk.wieik.ti.security.token.PasswordResetTokenService;
 
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -25,13 +27,20 @@ final class EventMailProcessor implements Runnable {
     private final EventRepository events;
     private final UserRepository users;
     private final RepairRepository repairs;
-    private final SmtpMailSender sender;
+    private final PasswordResetTokenService passwordResetTokens;
+    private final Consumer<Email> sender;
 
     EventMailProcessor(EventRepository events, UserRepository users, RepairRepository repairs,
-                       SmtpMailSender sender) {
+                       PasswordResetTokenService passwordResetTokens, SmtpMailSender sender) {
+        this(events, users, repairs, passwordResetTokens, sender::send);
+    }
+
+    EventMailProcessor(EventRepository events, UserRepository users, RepairRepository repairs,
+                       PasswordResetTokenService passwordResetTokens, Consumer<Email> sender) {
         this.events = events;
         this.users = users;
         this.repairs = repairs;
+        this.passwordResetTokens = passwordResetTokens;
         this.sender = sender;
     }
 
@@ -49,7 +58,7 @@ final class EventMailProcessor implements Runnable {
 
     private void process(Event event) {
         try {
-            email(event).ifPresent(sender::send);
+            email(event).ifPresent(sender);
         } catch (RuntimeException ex) {
             LOG.log(Level.WARNING, "Nie wysłano powiadomienia dla zdarzenia " + event.id(), ex);
         } finally {
@@ -58,7 +67,7 @@ final class EventMailProcessor implements Runnable {
     }
 
     private Optional<Email> email(Event event) {
-        if (isOutdatedStatusChange(event)) {
+        if (isOutdatedStatusChange(event) || isOutdatedPasswordReset(event)) {
             return Optional.empty();
         }
         Optional<User> found = users.findById(event.userId());
@@ -70,8 +79,8 @@ final class EventMailProcessor implements Runnable {
             case USER_REGISTERED -> Optional.of(EmailTemplates.welcome(user));
             case PASSWORD_CHANGED -> Optional.of(EmailTemplates.passwordChanged(user));
             case PROFILE_UPDATED -> Optional.of(EmailTemplates.profileUpdated(user));
-            // Reset hasła jeszcze nie istnieje: mail musi nieść token, który wygeneruje dopiero ta wysyłka.
-            case PASSWORD_RESET_REQUESTED -> Optional.empty();
+            case PASSWORD_RESET_REQUESTED -> Optional.of(
+                    EmailTemplates.passwordReset(user, passwordResetTokens.issue(user.id())));
             case REPAIR_STATUS_CHANGED -> repair(event, repair -> EmailTemplates.repairStatus(user, repair));
             case REPAIR_COMMENT_ADDED -> repair(event, repair -> EmailTemplates.repairComment(user, repair));
             case REPAIR_QUOTE_ADDED -> repair(event, repair -> EmailTemplates.repairQuote(user, repair));
@@ -83,6 +92,11 @@ final class EventMailProcessor implements Runnable {
         return event.type() == EventType.REPAIR_STATUS_CHANGED
                 && event.referenceId() != null
                 && events.existsNewer(EventType.REPAIR_STATUS_CHANGED, event.referenceId(), event.id());
+    }
+
+    private boolean isOutdatedPasswordReset(Event event) {
+        return event.type() == EventType.PASSWORD_RESET_REQUESTED
+                && events.existsNewerForUser(EventType.PASSWORD_RESET_REQUESTED, event.userId(), event.id());
     }
 
     private Optional<Email> repair(Event event, Function<Repair, Email> template) {

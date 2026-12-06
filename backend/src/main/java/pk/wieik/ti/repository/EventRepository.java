@@ -16,4 +16,6 @@ public interface EventRepository extends CrudRepository<Event> {
 
     /** Czy po zdarzeniu {@code afterId} czeka nowsze zdarzenie tego samego typu dla tego samego rekordu. */
     boolean existsNewer(EventType type, long referenceId, long afterId);
+
+    boolean existsNewerForUser(EventType type, long userId, long afterId);
 }
