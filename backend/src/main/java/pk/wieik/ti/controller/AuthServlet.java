@@ -3,8 +3,11 @@ package pk.wieik.ti.controller;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import pk.wieik.ti.controller.dto.ForgotPasswordRequest;
 import pk.wieik.ti.controller.dto.LoginRequest;
+import pk.wieik.ti.controller.dto.MessageResponse;
 import pk.wieik.ti.controller.dto.RegisterRequest;
+import pk.wieik.ti.controller.dto.ResetPasswordRequest;
 import pk.wieik.ti.controller.dto.UserResponse;
 import pk.wieik.ti.security.token.RefreshTokenRotation;
 import pk.wieik.ti.service.AuthenticatedUser;
@@ -16,6 +19,10 @@ import java.util.Optional;
 public class AuthServlet extends JsonServlet {
     private static final String INVALID_CREDENTIALS = "Nieprawidłowy e-mail lub hasło";
     private static final String SESSION_EXPIRED = "Sesja wygasła, zaloguj się ponownie";
+    private static final String PASSWORD_RESET_ACCEPTED =
+            "Jeśli konto o podanym adresie e-mail istnieje, wysłaliśmy instrukcję resetowania hasła.";
+    private static final String PASSWORD_RESET_COMPLETED =
+            "Hasło zostało zresetowane. Możesz się teraz zalogować.";
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -24,7 +31,8 @@ public class AuthServlet extends JsonServlet {
             case "/register" -> register(request, response);
             case "/refresh" -> refresh(request, response);
             case "/logout" -> logout(request, response);
-            case "/forgot-password", "/reset-password" -> passwordResetNotImplemented();
+            case "/forgot-password" -> forgotPassword(request, response);
+            case "/reset-password" -> resetPassword(request, response);
             default -> throw ApiException.notFound();
         }
     }
@@ -60,11 +68,16 @@ public class AuthServlet extends JsonServlet {
         response.setStatus(HttpServletResponse.SC_NO_CONTENT);
     }
 
-    // TODO: reset hasła.
-    //  POST /forgot-password {email}: zawsze 202 (bez zdradzania, czy konto istnieje), wysyłka maila z jednorazowym tokenem.
-    //  POST /reset-password {token, newPassword}: weryfikacja hasha tokena, zmiana hasła, refreshTokens().revokeAll(userId).
-    //  Wymaga: tabeli password_reset_tokens (migracja Flyway) i serwisu do wysyłki maili.
-    private static void passwordResetNotImplemented() {
-        throw new ApiException(HttpServletResponse.SC_NOT_IMPLEMENTED, "Reset hasła nie jest jeszcze dostępny");
+    private void forgotPassword(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        ForgotPasswordRequest body = readJson(request, ForgotPasswordRequest.class);
+        app().auth().requestPasswordReset(body.email());
+        sendJson(response, HttpServletResponse.SC_ACCEPTED, new MessageResponse(PASSWORD_RESET_ACCEPTED));
+    }
+
+    private void resetPassword(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        ResetPasswordRequest body = readJson(request, ResetPasswordRequest.class);
+        app().auth().resetPassword(body.token(), body.email(), body.password());
+        RefreshTokenCookie.clear(request, response);
+        sendJson(response, HttpServletResponse.SC_OK, new MessageResponse(PASSWORD_RESET_COMPLETED));
     }
 }

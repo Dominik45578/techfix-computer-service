@@ -3,6 +3,7 @@ package pk.wieik.ti.repository.jdbc;
 import pk.wieik.ti.repository.CatalogRepository;
 import pk.wieik.ti.repository.DeviceCategoryRepository;
 import pk.wieik.ti.repository.EventRepository;
+import pk.wieik.ti.repository.PasswordResetTokenRepository;
 import pk.wieik.ti.repository.PurchaseRepository;
 import pk.wieik.ti.repository.RefreshTokenRepository;
 import pk.wieik.ti.repository.RepairCommentRepository;
@@ -20,6 +21,7 @@ public final class JdbcRepositories {
 
     private final UserRepository users;
     private final RefreshTokenRepository refreshTokens;
+    private final PasswordResetTokenRepository passwordResetTokens;
     private final DeviceCategoryRepository deviceCategories;
     private final ServiceKindRepository serviceKinds;
     private final PurchaseRepository purchases;
@@ -34,6 +36,7 @@ public final class JdbcRepositories {
         this.jdbc = new Jdbc(dataSource);
         this.users = new JdbcUserRepository(jdbc);
         this.refreshTokens = new JdbcRefreshTokenRepository(jdbc);
+        this.passwordResetTokens = new JdbcPasswordResetTokenRepository(jdbc);
         this.deviceCategories = new JdbcDeviceCategoryRepository(jdbc);
         this.serviceKinds = new JdbcServiceKindRepository(jdbc);
         this.purchases = new JdbcPurchaseRepository(jdbc);
@@ -55,6 +58,10 @@ public final class JdbcRepositories {
 
     public RefreshTokenRepository refreshTokens() {
         return refreshTokens;
+    }
+
+    public PasswordResetTokenRepository passwordResetTokens() {
+        return passwordResetTokens;
     }
 
     public DeviceCategoryRepository deviceCategories() {

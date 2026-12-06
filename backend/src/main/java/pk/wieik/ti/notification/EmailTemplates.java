@@ -6,7 +6,10 @@ import pk.wieik.ti.model.User;
 import pk.wieik.ti.notification.Email.Action;
 import pk.wieik.ti.notification.Email.Badge;
 import pk.wieik.ti.notification.Email.RepairCard;
+import pk.wieik.ti.security.token.IssuedToken;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /** Treści powiadomień. Szczegóły (notatki, rozliczenie) klient widzi po zalogowaniu, w mailu ich nie ma. */
@@ -27,6 +30,22 @@ final class EmailTemplates {
         return account(user, "Hasło do konta zostało zmienione", "Hasło zostało zmienione", List.of(
                 "Hasło do Twojego konta w TechFix zostało właśnie zmienione.",
                 "Jeśli to nie Ty, jak najszybciej skontaktuj się z serwisem."));
+    }
+
+    static Email passwordReset(User user, IssuedToken token) {
+        long minutes = token.lifetime().toMinutes();
+        String path = "/reset-password?token=" + urlEncode(token.value())
+                + "&email=" + urlEncode(user.email());
+        return new Email(user.email(), user.firstName(),
+                "Resetowanie hasła w TechFix",
+                "Resetowanie hasła",
+                List.of(
+                        "Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta w serwisie TechFix.",
+                        "Kliknij poniższy przycisk, aby ustawić nowe hasło. Link jest ważny przez " + minutes
+                                + " minut i może zostać użyty tylko raz.",
+                        "Jeśli ta prośba nie pochodzi od Ciebie, zignoruj tę wiadomość – Twoje obecne hasło pozostanie bez zmian."),
+                null,
+                new Action("Zresetuj hasło", path));
     }
 
     static Email profileUpdated(User user) {
@@ -75,6 +94,10 @@ final class EmailTemplates {
     private static Email repair(User user, Repair repair, String subject, String heading, String paragraph) {
         RepairCard card = new RepairCard(repair.id(), repair.deviceName(), badge(repair.status()));
         return new Email(user.email(), user.firstName(), subject, heading, List.of(paragraph), card, REPAIRS);
+    }
+
+    private static String urlEncode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     /** Te same etykiety i kolory co StatusBadge na stronie. */

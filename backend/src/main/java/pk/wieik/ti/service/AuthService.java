@@ -1,11 +1,14 @@
 package pk.wieik.ti.service;
 
 import pk.wieik.ti.model.EventType;
+import pk.wieik.ti.model.PasswordResetToken;
 import pk.wieik.ti.model.User;
 import pk.wieik.ti.model.UserRole;
 import pk.wieik.ti.repository.DataAccessException;
 import pk.wieik.ti.repository.TransactionRunner;
 import pk.wieik.ti.repository.UserRepository;
+import pk.wieik.ti.security.token.PasswordResetTokenService;
+import pk.wieik.ti.security.token.RefreshTokenService;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -18,11 +21,16 @@ public class AuthService {
 
     private final UserRepository users;
     private final EventEmitter events;
+    private final PasswordResetTokenService passwordResetTokens;
+    private final RefreshTokenService refreshTokens;
     private final TransactionRunner transactions;
 
-    public AuthService(UserRepository users, EventEmitter events, TransactionRunner transactions) {
+    public AuthService(UserRepository users, EventEmitter events, PasswordResetTokenService passwordResetTokens,
+                       RefreshTokenService refreshTokens, TransactionRunner transactions) {
         this.users = users;
         this.events = events;
+        this.passwordResetTokens = passwordResetTokens;
+        this.refreshTokens = refreshTokens;
         this.transactions = transactions;
     }
 
@@ -80,6 +88,34 @@ public class AuthService {
             events.emit(EventType.PASSWORD_CHANGED, userId);
         });
         return AuthenticatedUser.from(user);
+    }
+
+    public void requestPasswordReset(String email) {
+        String normalizedEmail = normalizeEmail(email);
+        users.findByEmail(normalizedEmail)
+                .ifPresent(user -> events.emit(EventType.PASSWORD_RESET_REQUESTED, user.id()));
+    }
+
+    public void resetPassword(String rawToken, String email, String newPassword) {
+        validatePassword(newPassword);
+        PasswordResetToken candidate = passwordResetTokens.findValid(rawToken)
+                .orElseThrow(InvalidPasswordResetTokenException::new);
+        User user = users.findById(candidate.userId())
+                .orElseThrow(InvalidPasswordResetTokenException::new);
+        if (email != null && !email.isBlank() && !user.email().equalsIgnoreCase(email.trim())) {
+            throw new InvalidPasswordResetTokenException();
+        }
+        String newHash = PasswordUtil.hashPassword(newPassword);
+        transactions.runInTransaction(() -> {
+            if (!passwordResetTokens.consume(candidate.id(), user.id())) {
+                throw new InvalidPasswordResetTokenException();
+            }
+            if (!users.updatePassword(user.id(), newHash)) {
+                throw new UserNotFoundException();
+            }
+            refreshTokens.revokeAll(user.id());
+            events.emit(EventType.PASSWORD_CHANGED, user.id());
+        });
     }
 
     private User register(RegistrationRequest request, UserRole role) {

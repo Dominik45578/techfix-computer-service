@@ -4,15 +4,9 @@ import pk.wieik.ti.model.RefreshToken;
 import pk.wieik.ti.repository.RefreshTokenRepository;
 import pk.wieik.ti.repository.TransactionRunner;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,9 +16,6 @@ import java.util.UUID;
  */
 public final class RefreshTokenService {
     private static final Duration LIFETIME = Duration.ofDays(7);
-    private static final int TOKEN_BYTES = 32;
-    private static final int MAX_TOKEN_LENGTH = 64;
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final RefreshTokenRepository tokens;
     private final TransactionRunner transactions;
@@ -42,11 +33,11 @@ public final class RefreshTokenService {
     }
 
     public Optional<RefreshTokenRotation> rotate(String rawToken) {
-        if (!isWellFormed(rawToken)) {
+        if (!OpaqueTokens.isWellFormed(rawToken)) {
             return Optional.empty();
         }
         return transactions.inTransaction(() -> {
-            Optional<RefreshToken> found = tokens.findByTokenHash(hash(rawToken));
+            Optional<RefreshToken> found = tokens.findByTokenHash(OpaqueTokens.hash(rawToken));
             if (found.isEmpty()) {
                 return Optional.empty();
             }
@@ -64,10 +55,10 @@ public final class RefreshTokenService {
     }
 
     public void revoke(String rawToken) {
-        if (!isWellFormed(rawToken)) {
+        if (!OpaqueTokens.isWellFormed(rawToken)) {
             return;
         }
-        tokens.findByTokenHash(hash(rawToken))
+        tokens.findByTokenHash(OpaqueTokens.hash(rawToken))
                 .ifPresent(token -> tokens.revokeFamily(token.familyId(), now()));
     }
 
@@ -76,29 +67,9 @@ public final class RefreshTokenService {
     }
 
     private IssuedToken store(long userId, String familyId) {
-        String rawToken = generate();
-        tokens.insert(RefreshToken.of(userId, hash(rawToken), familyId, LIFETIME));
+        String rawToken = OpaqueTokens.generate();
+        tokens.insert(RefreshToken.of(userId, OpaqueTokens.hash(rawToken), familyId, LIFETIME));
         return new IssuedToken(rawToken, LIFETIME);
-    }
-
-    private static String generate() {
-        byte[] bytes = new byte[TOKEN_BYTES];
-        RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    private static String hash(String rawToken) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(rawToken.getBytes(StandardCharsets.US_ASCII));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("SHA-256 niedostępny", ex);
-        }
-    }
-
-    private static boolean isWellFormed(String rawToken) {
-        return rawToken != null && !rawToken.isBlank() && rawToken.length() <= MAX_TOKEN_LENGTH;
     }
 
     private static LocalDateTime now() {

@@ -10,6 +10,7 @@ import pk.wieik.ti.repository.UserRepository;
 import pk.wieik.ti.repository.jdbc.JdbcRepositories;
 import pk.wieik.ti.security.token.AccessTokenService;
 import pk.wieik.ti.security.token.JwtCodec;
+import pk.wieik.ti.security.token.PasswordResetTokenService;
 import pk.wieik.ti.security.token.RefreshTokenService;
 import pk.wieik.ti.service.AuthService;
 import pk.wieik.ti.service.CatalogService;
@@ -32,6 +33,7 @@ public record AppContext(JsonMapper json,
                          ImageStorage images,
                          AccessTokenService accessTokens,
                          RefreshTokenService refreshTokens,
+                         PasswordResetTokenService passwordResetTokens,
                          TransactionRunner transactions,
                          UserRepository users,
                          DeviceCategoryRepository deviceCategories,
@@ -46,9 +48,14 @@ public record AppContext(JsonMapper json,
         RepairViews repairViews = new RepairViews(repositories.repairComments(), repositories.repairCostItems(),
                 repositories.users(), repositories.catalog());
         EventEmitter events = new EventEmitter(repositories.events());
+        RefreshTokenService refreshTokens = new RefreshTokenService(
+                repositories.refreshTokens(), repositories.transactions());
+        PasswordResetTokenService passwordResetTokens = new PasswordResetTokenService(
+                repositories.passwordResetTokens(), repositories.transactions());
         return new AppContext(
                 JacksonConfig.jsonMapper(),
-                new AuthService(repositories.users(), events, repositories.transactions()),
+                new AuthService(repositories.users(), events, passwordResetTokens, refreshTokens,
+                        repositories.transactions()),
                 new ProfileService(repositories.users(), events, repositories.transactions()),
                 new ClientRepairService(repositories.repairs(), repositories.catalog(), repairViews, events,
                         repositories.transactions()),
@@ -58,7 +65,8 @@ public record AppContext(JsonMapper json,
                         repositories.deviceCategories(), images, repositories.transactions()),
                 images,
                 new AccessTokenService(jwt),
-                new RefreshTokenService(repositories.refreshTokens(), repositories.transactions()),
+                refreshTokens,
+                passwordResetTokens,
                 repositories.transactions(),
                 repositories.users(),
                 repositories.deviceCategories(),

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import Input from "../components/common/Input.jsx";
 import Button from "../components/common/Button.jsx";
 import AuthLayout from "../layouts/AuthLayout.jsx";
+import { forgotPassword } from "../services/authService.js";
 
 export function ForgotPassword() {
     const [email, setEmail] = useState("");
@@ -24,9 +24,11 @@ export function ForgotPassword() {
         setLoading(true);
 
         try {
-            console.log("Przypomnienie hasła:", email);
-        } catch {
-            setError("Wystąpił błąd. Spróbuj ponownie.");
+            const data = await forgotPassword(email.trim());
+            setSuccess(data?.message ?? "Jeśli konto istnieje, wysłaliśmy instrukcję resetowania hasła.");
+            setEmail("");
+        } catch (error) {
+            setError(error.message);
         } finally {
             setLoading(false);
         }
